@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f1221" />
-  <meta name="description" content="VibeRoom — Instant 1v1 to 10-player Party, Quiz & Truth-or-Dare Room with Bengali, Hindi & English game packs. Zero login." />
+  <meta name="description" content="VibeRoom — Instant 1v1 to 10-player Party, Quiz & Truth-or-Dare Room with Luma AI-style companion and Bengali, Hindi & English game packs. Zero login." />
   <title>VibeRoom — Instant Party, Quiz &amp; Truth or Dare</title>
   <style>
     :root {
@@ -114,9 +114,9 @@
     .net-retry-btn { padding: 4px 10px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
 
     /* Stage & Screens */
-    .stage { flex: 1; padding: 13px 13px 110px; display: flex; flex-direction: column; gap: 11px; position: relative; }
-    .stage.with-chat { padding-bottom: 245px; }
-    .stage.with-chat-collapsed { padding-bottom: 112px; }
+    .stage { flex: 1; padding: 13px 13px 115px; display: flex; flex-direction: column; gap: 11px; position: relative; }
+    .stage.with-chat { padding-bottom: 255px; }
+    .stage.with-chat-collapsed { padding-bottom: 118px; }
     .screen { display: none; flex-direction: column; gap: 11px; animation: screenIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
     .screen.active { display: flex; }
     @keyframes screenIn { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -467,13 +467,23 @@
       font-size: 11.5px; font-weight: 700; display: flex; align-items: center; gap: 6px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .chat-messages { display: flex; flex-direction: column; gap: 4px; max-height: 74px; overflow-y: auto; font-size: 12.5px; line-height: 1.35; }
+    .chat-messages { display: flex; flex-direction: column; gap: 4px; max-height: 76px; overflow-y: auto; font-size: 12.5px; line-height: 1.35; }
     .chat-line { display: flex; align-items: baseline; gap: 6px; word-break: break-word; }
     .chat-sender { font-weight: 800; color: var(--pink); cursor: pointer; flex-shrink: 0; text-decoration: underline dotted rgba(255, 110, 199, 0.5); }
     .chat-sender.me { color: var(--cyan); text-decoration: none; cursor: default; }
+    .chat-sender.luma { color: var(--violet); text-decoration: none; cursor: default; }
     .chat-presets { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
     .chat-presets::-webkit-scrollbar { display: none; }
-    .preset-chip { padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: var(--text); font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+    .preset-chip {
+      padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06); color: var(--text); font-size: 11px; font-weight: 700;
+      white-space: nowrap; cursor: pointer; flex-shrink: 0;
+    }
+    .preset-chip.luma-tip-chip {
+      border-color: rgba(157, 123, 255, 0.6);
+      background: linear-gradient(135deg, rgba(157, 123, 255, 0.26), rgba(92, 225, 230, 0.2));
+      color: #f3ecff;
+    }
     .chat-form { display: flex; gap: 6px; align-items: center; }
     .chat-input { flex: 1; height: 36px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.07); color: var(--text); padding: 0 11px; font-size: 13px; outline: none; }
     .chat-send-btn { height: 36px; min-width: 60px; padding: 0 12px; border-radius: 12px; border: none; background: linear-gradient(135deg, var(--pink), var(--violet)); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; }
@@ -490,24 +500,78 @@
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     /* =====================================================================
-       GENSHIN-STYLE FLOATING CUTE ANIME FAIRY COMPANION (#mascot)
-       Docked cleanly bottom-right above chat bar with smart auto-dodge
+       LUMA CONTROLS POPOVER
+       ===================================================================== */
+    .luma-popover {
+      position: fixed; top: calc(var(--header-h) + 6px + env(safe-area-inset-top));
+      right: max(10px, calc((100vw - 540px) / 2 + 10px));
+      width: min(300px, calc(100vw - 20px));
+      z-index: 92; padding: 14px; border-radius: 20px;
+      background: rgba(15, 19, 40, 0.97);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(157, 123, 255, 0.42);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68), 0 0 24px rgba(157, 123, 255, 0.16);
+      display: none; flex-direction: column; gap: 11px;
+    }
+    .luma-popover.show { display: flex; animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+    .luma-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .luma-pop-title { font-size: 14px; font-weight: 900; display: flex; align-items: center; gap: 6px; color: #fff; }
+    .luma-outfit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .outfit-btn {
+      min-height: 44px; padding: 6px 8px; border-radius: 12px;
+      border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.05);
+      color: var(--muted); font-size: 11px; font-weight: 800; text-align: left;
+      display: flex; align-items: center; gap: 7px; cursor: pointer; transition: all 0.18s ease;
+    }
+    .outfit-btn.active {
+      border-color: var(--cyan); background: rgba(92, 225, 230, 0.15); color: #fff;
+      box-shadow: 0 0 12px rgba(92, 225, 230, 0.22);
+    }
+    .outfit-swatch { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; border: 1.5px solid rgba(255,255,255,0.65); }
+    .chatter-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .chatter-btn {
+      min-height: 32px; border-radius: 10px; border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.05); color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .chatter-btn.active {
+      border-color: var(--pink); background: rgba(255, 110, 199, 0.22); color: #fff;
+    }
+    .pop-toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    /* =====================================================================
+       LUMA FLOATING ANIME-GIRL COMPANION (#mascot)
+       Outfits: starlight | cyber | pastel | mage
+       States:  hover | glide | sit | cheer | pout | panicked | cry | sleep
        ===================================================================== */
     #mascot {
-      position: fixed; left: 0; top: 0; width: 78px; height: 86px;
+      position: fixed; left: 0; top: 0; width: 82px; height: 92px;
       z-index: 75; touch-action: none; user-select: none; cursor: grab;
-      transition: opacity 0.22s ease, filter 0.2s ease;
-      filter: drop-shadow(0 0 12px rgba(157, 123, 255, 0.45)) drop-shadow(0 10px 18px rgba(4, 6, 18, 0.6));
+      transition: opacity 0.22s ease, filter 0.25s ease;
+      filter: drop-shadow(0 0 12px rgba(157, 123, 255, 0.5)) drop-shadow(0 0 6px rgba(92, 225, 230, 0.35)) drop-shadow(0 10px 18px rgba(4, 6, 18, 0.6));
       will-change: left, top, transform;
     }
+    #mascot[data-outfit="cyber"] {
+      filter: drop-shadow(0 0 14px rgba(255, 110, 199, 0.6)) drop-shadow(0 0 7px rgba(92, 225, 230, 0.4)) drop-shadow(0 10px 18px rgba(4, 6, 18, 0.6));
+    }
+    #mascot[data-outfit="pastel"] {
+      filter: drop-shadow(0 0 12px rgba(214, 188, 255, 0.58)) drop-shadow(0 0 6px rgba(255, 238, 224, 0.4)) drop-shadow(0 10px 18px rgba(4, 6, 18, 0.55));
+    }
+    #mascot[data-outfit="mage"] {
+      filter: drop-shadow(0 0 14px rgba(255, 209, 102, 0.52)) drop-shadow(0 0 8px rgba(120, 110, 255, 0.55)) drop-shadow(0 10px 18px rgba(4, 6, 18, 0.65));
+    }
+
     #mascot.dragging { cursor: grabbing; transition: none; }
     #mascot.auto-moving { transition: left 0.42s cubic-bezier(0.22, 1, 0.36, 1), top 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease; }
     #mascot.bounce-land { animation: mascotBounceLand 0.58s cubic-bezier(0.22, 1, 0.36, 1); }
     #mascot.hidden { opacity: 0; pointer-events: none; transform: scale(0.7); }
     @keyframes mascotBounceLand {
-      0% { transform: scaleY(0.8) scaleX(1.2); }
-      40% { transform: scaleY(1.12) scaleX(0.9) translateY(-12px); }
-      72% { transform: scaleY(0.96) scaleX(1.04) translateY(0); }
+      0% { transform: scaleY(0.78) scaleX(1.22); }
+      38% { transform: scaleY(1.14) scaleX(0.88) translateY(-13px); }
+      72% { transform: scaleY(0.95) scaleX(1.05) translateY(0); }
       100% { transform: scale(1); }
     }
 
@@ -518,7 +582,7 @@
     .mascot-svg-wrap { width: 100%; height: 100%; transform-origin: center center; animation: fairyHover 3.4s ease-in-out infinite; }
     #mascot[data-mood="glide"] .mascot-svg-wrap { animation: fairyGlide 1.1s ease-in-out infinite; }
     #mascot[data-mood="sit"] .mascot-svg-wrap { animation: fairySit 3.8s ease-in-out infinite; }
-    #mascot[data-mood="cheer"] .mascot-svg-wrap { animation: fairyCheer 0.55s ease-in-out infinite; }
+    #mascot[data-mood="cheer"] .mascot-svg-wrap { animation: fairyCheer 0.52s ease-in-out infinite; }
     #mascot[data-mood="pout"] .mascot-svg-wrap { animation: fairyPout 0.28s ease-in-out infinite; }
     #mascot[data-mood="panicked"] .mascot-svg-wrap { animation: fairyPanicked 0.14s ease-in-out infinite; }
     #mascot[data-mood="cry"] .mascot-svg-wrap { animation: fairyCry 1.2s ease-in-out infinite; }
@@ -535,8 +599,8 @@
 
     .wing-l { transform-origin: 42px 54px; animation: wingFlapL 1.5s ease-in-out infinite; }
     .wing-r { transform-origin: 58px 54px; animation: wingFlapR 1.5s ease-in-out infinite; }
-    #mascot[data-mood="glide"] .wing-l, #mascot[data-mood="cheer"] .wing-l, #mascot[data-mood="panicked"] .wing-l { animation-duration: 0.45s; }
-    #mascot[data-mood="glide"] .wing-r, #mascot[data-mood="cheer"] .wing-r, #mascot[data-mood="panicked"] .wing-r { animation-duration: 0.45s; }
+    #mascot[data-mood="glide"] .wing-l, #mascot[data-mood="cheer"] .wing-l, #mascot[data-mood="panicked"] .wing-l { animation-duration: 0.42s; }
+    #mascot[data-mood="glide"] .wing-r, #mascot[data-mood="cheer"] .wing-r, #mascot[data-mood="panicked"] .wing-r { animation-duration: 0.42s; }
     @keyframes wingFlapL { 0%, 100% { transform: rotate(0deg) scaleX(1); } 50% { transform: rotate(-14deg) scaleX(0.86); } }
     @keyframes wingFlapR { 0%, 100% { transform: rotate(0deg) scaleX(1); } 50% { transform: rotate(14deg) scaleX(0.86); } }
 
@@ -557,6 +621,14 @@
     .mascot-tear { animation: tearDrop 0.95s ease-in infinite; }
     @keyframes tearDrop { 0% { opacity: 0; transform: translateY(0); } 35% { opacity: 1; } 100% { opacity: 0; transform: translateY(11px); } }
 
+    /* Outfit layer toggles */
+    .outfit-layer { display: none; }
+    #mascot[data-outfit="starlight"] .outfit-starlight,
+    #mascot[data-outfit="cyber"] .outfit-cyber,
+    #mascot[data-outfit="pastel"] .outfit-pastel,
+    #mascot[data-outfit="mage"] .outfit-mage { display: block; }
+
+    /* Mood layer toggles */
     .mood-layer { display: none; }
     #mascot[data-mood="hover"] .mood-hover,
     #mascot[data-mood="glide"] .mood-glide,
@@ -567,17 +639,30 @@
     #mascot[data-mood="cry"] .mood-cry,
     #mascot[data-mood="sleep"] .mood-sleep { display: block; }
 
-    .mascot-bubble {
-      position: absolute; bottom: 88px; left: 0; min-width: 118px; max-width: 196px;
-      padding: 7px 10px; border-radius: 14px 14px 14px 4px;
-      background: rgba(16, 20, 44, 0.96); border: 1px solid rgba(255, 209, 102, 0.55);
-      color: #fff; font-size: 11.5px; font-weight: 700; line-height: 1.32;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5); pointer-events: none;
-      opacity: 0; transform: translateY(6px) scale(0.92); transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    .mascot-nameplate {
+      position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%);
+      padding: 1px 7px; border-radius: 999px;
+      background: rgba(15, 18, 36, 0.88); border: 1px solid rgba(157, 123, 255, 0.45);
+      color: #dfd6ff; font-size: 9px; font-weight: 800; letter-spacing: 0.4px;
+      white-space: nowrap; pointer-events: none;
     }
-    .mascot-bubble.flip-right { left: auto; right: 0; border-radius: 14px 14px 4px 14px; }
-    .mascot-bubble.flip-bottom { bottom: auto; top: 88px; border-radius: 4px 14px 14px 14px; }
-    .mascot-bubble.flip-right.flip-bottom { border-radius: 14px 4px 14px 14px; }
+
+    .mascot-bubble {
+      position: absolute; bottom: 96px; left: 0; min-width: 128px; max-width: 215px;
+      padding: 8px 11px; border-radius: 15px 15px 15px 4px;
+      background: rgba(16, 20, 44, 0.96); border: 1px solid rgba(157, 123, 255, 0.62);
+      color: #fff; font-size: 11.5px; font-weight: 700; line-height: 1.35;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.52), 0 0 12px rgba(157, 123, 255, 0.2);
+      pointer-events: none; opacity: 0; transform: translateY(6px) scale(0.92);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .mascot-bubble::before {
+      content: "Luma"; display: block; font-size: 9px; font-weight: 900;
+      letter-spacing: 0.5px; text-transform: uppercase; color: var(--cyan); margin-bottom: 2px;
+    }
+    .mascot-bubble.flip-right { left: auto; right: 0; border-radius: 15px 15px 4px 15px; }
+    .mascot-bubble.flip-bottom { bottom: auto; top: 98px; border-radius: 4px 15px 15px 15px; }
+    .mascot-bubble.flip-right.flip-bottom { border-radius: 15px 4px 15px 15px; }
     .mascot-bubble.show { opacity: 1; transform: translateY(0) scale(1); }
   </style>
 </head>
@@ -614,7 +699,7 @@
       </div>
 
       <div class="header-actions">
-        <button id="headerLangBtn" class="lang-header-btn" type="button" title="Switch Content Language (Prompts & Questions)">EN</button>
+        <button id="headerLangBtn" class="lang-header-btn" type="button" title="Switch Content Language (Prompts & Luma)">EN</button>
         <button id="soundToggleBtn" class="icon-btn active" type="button" aria-label="Toggle Sound" title="Toggle Sound & Haptics">
           <svg id="soundOnIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
@@ -625,7 +710,7 @@
             <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
           </svg>
         </button>
-        <button id="mascotToggleBtn" class="icon-btn active" type="button" aria-label="Show or Hide Companion" title="Show or Hide Companion">
+        <button id="lumaMenuBtn" class="icon-btn active" type="button" aria-label="Luma Controls" title="Luma Wardrobe & Controls">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
             <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/>
             <circle cx="12" cy="18.5" r="2.2"/>
@@ -649,13 +734,13 @@
             <span id="homePackTag" style="color:var(--mint);">📦 110+</span>
           </div>
           <h1 id="heroTitle" class="hero-title">Instant Party, Quiz &amp; Truth or Dare</h1>
-          <p class="subtext">1v1 to 10-player rooms, live bot fallback, daily packs &amp; safe text chat.</p>
+          <p class="subtext">1v1 to 10-player rooms, live bot fallback, daily packs, Luma companion &amp; safe text chat.</p>
         </div>
 
         <div class="card">
           <div class="section-label">
             <span>Content Language</span>
-            <span class="label-hint">Questions &amp; Prompts Only</span>
+            <span class="label-hint">Prompts &amp; Luma Only</span>
           </div>
           <div class="lang-switch" data-lang-switcher>
             <button type="button" class="lang-opt active" data-lang="en">English</button>
@@ -701,7 +786,6 @@
             <span id="lobbyPackStatus" class="pack-status-tag">Packs Ready</span>
           </div>
 
-          <!-- Compact Shareable Invite Link -->
           <div class="invite-link-bar">
             <span id="inviteLinkPreview" class="invite-link-text" title="Tap to copy invite link">https://taraappofficial.github.io/VibeRoom/?room=0000</span>
             <button id="copyInviteLinkBtn" class="invite-copy-mini" type="button">📋 Copy Link</button>
@@ -747,7 +831,6 @@
             </button>
           </div>
 
-          <!-- Pack Category Tags / Theme Filter -->
           <div class="theme-filter-wrap">
             <div class="section-label" style="margin-bottom:6px;">
               <span>Pack Theme Filter</span>
@@ -791,7 +874,7 @@
           <div style="height:10px;"></div>
           <div class="section-label" style="margin-bottom:5px;">
             <span>Content Language</span>
-            <span class="label-hint">Prompts Only</span>
+            <span class="label-hint">Prompts &amp; Luma Only</span>
           </div>
           <div class="lang-switch" data-lang-switcher>
             <button type="button" class="lang-opt active" data-lang="en">English</button>
@@ -825,7 +908,6 @@
           <span id="timerSecText" class="timer-sec">15s</span>
         </div>
 
-        <!-- Quick Host Skip / Next bar (shown in Majority Vote & Truth or Dare) -->
         <div id="hostSkipRow" class="host-skip-row" style="display:none;">
           <span style="font-size:11px; color:var(--muted); font-weight:700;">Host Control</span>
           <button id="hostSkipBtn" class="host-skip-btn" type="button">⏭ Skip / Next Prompt (1/1)</button>
@@ -903,6 +985,58 @@
         <button id="resultHomeBtn" class="btn btn-glass btn-full" type="button">Back to Home</button>
       </section>
     </main>
+  </div>
+
+  <!-- Luma Controls Popover (Strictly English UI) -->
+  <div id="lumaPopover" class="luma-popover" role="dialog" aria-label="Luma Controls">
+    <div class="luma-pop-head">
+      <span class="luma-pop-title">✨ Luma Controls</span>
+      <button id="closeLumaPopoverBtn" class="mini-act-btn" type="button">✕</button>
+    </div>
+
+    <div>
+      <div class="section-label" style="margin-bottom:5px;"><span>Wardrobe / Outfit</span></div>
+      <div id="outfitSelector" class="luma-outfit-grid">
+        <button type="button" class="outfit-btn active" data-outfit="starlight">
+          <span class="outfit-swatch" style="background:linear-gradient(135deg,#9d7bff,#5ce1e6);"></span>
+          <span>Starlight Hoodie</span>
+        </button>
+        <button type="button" class="outfit-btn" data-outfit="cyber">
+          <span class="outfit-swatch" style="background:linear-gradient(135deg,#ff6ec7,#ff2a85);"></span>
+          <span>Cyber Idol</span>
+        </button>
+        <button type="button" class="outfit-btn" data-outfit="pastel">
+          <span class="outfit-swatch" style="background:linear-gradient(135deg,#d8c8ff,#fff1e6);"></span>
+          <span>Cozy Pastel</span>
+        </button>
+        <button type="button" class="outfit-btn" data-outfit="mage">
+          <span class="outfit-swatch" style="background:linear-gradient(135deg,#2c3280,#ffd166);"></span>
+          <span>Midnight Mage</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label" style="margin-bottom:5px;"><span>Chatter Frequency</span></div>
+      <div id="chatterSelector" class="chatter-row">
+        <button type="button" class="chatter-btn" data-chatter="quiet">Quiet</button>
+        <button type="button" class="chatter-btn active" data-chatter="normal">Normal</button>
+        <button type="button" class="chatter-btn" data-chatter="chatty">Chatty</button>
+      </div>
+    </div>
+
+    <div class="pop-toggle-row">
+      <div>
+        <div style="font-size:12px; font-weight:800;">🔇 Text-Only / Mute Speech</div>
+        <div style="font-size:10px; color:var(--muted);">Blocks voice/TTS output completely</div>
+      </div>
+      <button id="lumaSpeechMuteToggle" class="switch-btn on" type="button" role="switch" aria-checked="true"></button>
+    </div>
+
+    <div class="grid-2">
+      <button id="lumaHideToggleBtn" class="btn btn-glass btn-sm" type="button">🙈 Hide Luma</button>
+      <button id="lumaResetPosBtn" class="btn btn-cyan btn-sm" type="button">↺ Reset Spot</button>
+    </div>
   </div>
 
   <!-- Quick Match Mode Modal (1v1 or Group) -->
@@ -1036,25 +1170,49 @@
     </div>
   </aside>
 
-  <!-- GENSHIN-STYLE FLOATING CUTE ANIME FAIRY GIRL (#mascot) -->
-  <div id="mascot" data-mood="hover" aria-label="Floating Fairy Companion">
+  <!-- LUMA: EXPRESSIVE TALKATIVE FLOATING ANIME-GIRL COMPANION (#mascot) -->
+  <div id="mascot" data-mood="hover" data-outfit="starlight" aria-label="Luma Floating Companion">
     <div id="mascotBubble" class="mascot-bubble"></div>
-    <img id="mascotSpriteImg" class="mascot-sprite-img" alt="Fairy Companion" />
+    <img id="mascotSpriteImg" class="mascot-sprite-img" alt="Luma Companion" />
     <div class="mascot-svg-wrap">
-      <svg viewBox="0 0 100 108" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 100 110" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="wingGrad" x1="0" y1="0" x2="1" y2="1">
+          <!-- Wing gradients per outfit feel -->
+          <linearGradient id="wingStarlight" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#8ff7ff" stop-opacity="0.92"/>
-            <stop offset="100%" stop-color="#ff8be0" stop-opacity="0.65"/>
+            <stop offset="100%" stop-color="#9d7bff" stop-opacity="0.72"/>
           </linearGradient>
-          <linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#eef3ff"/>
-            <stop offset="100%" stop-color="#b8a8ff"/>
+          <linearGradient id="wingCyber" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff8be0" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#5ce1e6" stop-opacity="0.75"/>
           </linearGradient>
-          <linearGradient id="dressGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="100%" stop-color="#d8dcff"/>
+          <linearGradient id="wingPastel" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff4ea" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#d8c6ff" stop-opacity="0.78"/>
           </linearGradient>
+          <linearGradient id="wingMage" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffd166" stop-opacity="0.88"/>
+            <stop offset="100%" stop-color="#5e5ce6" stop-opacity="0.78"/>
+          </linearGradient>
+
+          <!-- Hair gradients per outfit -->
+          <linearGradient id="hairStarlight" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#eef4ff"/>
+            <stop offset="100%" stop-color="#b4a4ff"/>
+          </linearGradient>
+          <linearGradient id="hairCyber" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe8f7"/>
+            <stop offset="100%" stop-color="#ff85d0"/>
+          </linearGradient>
+          <linearGradient id="hairPastel" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff6f0"/>
+            <stop offset="100%" stop-color="#d2baff"/>
+          </linearGradient>
+          <linearGradient id="hairMage" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#d2dbff"/>
+            <stop offset="100%" stop-color="#6b68d6"/>
+          </linearGradient>
+
           <linearGradient id="haloGrad" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stop-color="#ffd166"/>
             <stop offset="50%" stop-color="#fff4b8"/>
@@ -1062,60 +1220,109 @@
           </linearGradient>
         </defs>
 
-        <!-- Glowing Fairy Wings -->
-        <g class="wing-l">
-          <path d="M40 53 C18 42, 8 48, 12 60 C16 68, 30 66, 40 60 Z" fill="url(#wingGrad)" stroke="#ffffff" stroke-width="1" opacity="0.88"/>
-          <path d="M38 61 C22 63, 18 72, 24 76 C31 78, 38 70, 41 64 Z" fill="url(#wingGrad)" opacity="0.72"/>
+        <!-- Glowing Wings (outfit-tinted) -->
+        <g class="outfit-layer outfit-starlight">
+          <g class="wing-l"><path d="M40 53 C18 42, 8 48, 12 60 C16 68, 30 66, 40 60 Z" fill="url(#wingStarlight)" stroke="#fff" stroke-width="0.9"/><path d="M38 61 C22 63, 18 72, 24 76 C31 78, 38 70, 41 64 Z" fill="url(#wingStarlight)" opacity="0.7"/></g>
+          <g class="wing-r"><path d="M60 53 C82 42, 92 48, 88 60 C84 68, 70 66, 60 60 Z" fill="url(#wingStarlight)" stroke="#fff" stroke-width="0.9"/><path d="M62 61 C78 63, 82 72, 76 76 C69 78, 62 70, 59 64 Z" fill="url(#wingStarlight)" opacity="0.7"/></g>
         </g>
-        <g class="wing-r">
-          <path d="M60 53 C82 42, 92 48, 88 60 C84 68, 70 66, 60 60 Z" fill="url(#wingGrad)" stroke="#ffffff" stroke-width="1" opacity="0.88"/>
-          <path d="M62 61 C78 63, 82 72, 76 76 C69 78, 62 70, 59 64 Z" fill="url(#wingGrad)" opacity="0.72"/>
+        <g class="outfit-layer outfit-cyber">
+          <g class="wing-l"><path d="M40 54 L10 43 L16 58 L28 65 L40 60 Z" fill="url(#wingCyber)" stroke="#fff" stroke-width="1"/></g>
+          <g class="wing-r"><path d="M60 54 L90 43 L84 58 L72 65 L60 60 Z" fill="url(#wingCyber)" stroke="#fff" stroke-width="1"/></g>
+        </g>
+        <g class="outfit-layer outfit-pastel">
+          <g class="wing-l"><path d="M40 54 C20 44, 11 52, 16 63 C22 72, 34 66, 40 60 Z" fill="url(#wingPastel)" stroke="#fff" stroke-width="1"/></g>
+          <g class="wing-r"><path d="M60 54 C80 44, 89 52, 84 63 C78 72, 66 66, 60 60 Z" fill="url(#wingPastel)" stroke="#fff" stroke-width="1"/></g>
+        </g>
+        <g class="outfit-layer outfit-mage">
+          <g class="wing-l"><path d="M40 54 C19 42, 9 48, 13 61 C18 69, 31 66, 40 60 Z" fill="url(#wingMage)" stroke="#ffd166" stroke-width="0.9"/></g>
+          <g class="wing-r"><path d="M60 54 C81 42, 91 48, 87 61 C82 69, 69 66, 60 60 Z" fill="url(#wingMage)" stroke="#ffd166" stroke-width="0.9"/></g>
         </g>
 
-        <!-- Flowing Astral Scarf / Ribbons -->
+        <!-- Flowing Scarf / Ribbons -->
         <g class="ribbon-flow">
-          <path d="M36 68 C24 78, 22 92, 31 99 C35 91, 35 80, 42 72 Z" fill="#5ce1e6" opacity="0.88"/>
-          <path d="M64 68 C76 78, 78 92, 69 99 C65 91, 65 80, 58 72 Z" fill="#ff6ec7" opacity="0.88"/>
-        </g>
-
-        <!-- Starlight Halo Crown -->
-        <g class="halo-spin">
-          <ellipse cx="50" cy="14" rx="18" ry="4.5" fill="none" stroke="url(#haloGrad)" stroke-width="2.4"/>
-          <path d="M50 3 L52 8 L57 10 L52 12 L50 17 L48 12 L43 10 L48 8 Z" fill="#ffd166"/>
+          <path class="outfit-layer outfit-starlight" d="M36 68 C24 78, 22 92, 31 99 C35 91, 35 80, 42 72 Z" fill="#5ce1e6" opacity="0.9"/>
+          <path class="outfit-layer outfit-starlight" d="M64 68 C76 78, 78 92, 69 99 C65 91, 65 80, 58 72 Z" fill="#9d7bff" opacity="0.9"/>
+          <path class="outfit-layer outfit-cyber" d="M36 68 C21 76, 19 94, 30 101 C35 91, 35 80, 42 72 Z" fill="#ff2a85" opacity="0.92"/>
+          <path class="outfit-layer outfit-cyber" d="M64 68 C79 76, 81 94, 70 101 C65 91, 65 80, 58 72 Z" fill="#5ce1e6" opacity="0.92"/>
+          <path class="outfit-layer outfit-pastel" d="M36 68 C25 78, 25 91, 32 97 C36 89, 36 80, 42 72 Z" fill="#ffcad4" opacity="0.95"/>
+          <path class="outfit-layer outfit-pastel" d="M64 68 C75 78, 75 91, 68 97 C64 89, 64 80, 58 72 Z" fill="#d8c8ff" opacity="0.95"/>
+          <path class="outfit-layer outfit-mage" d="M36 68 C22 79, 20 93, 30 101 C36 91, 35 80, 42 72 Z" fill="#2c3280" stroke="#ffd166" stroke-width="0.9"/>
+          <path class="outfit-layer outfit-mage" d="M64 68 C78 79, 80 93, 70 101 C64 91, 65 80, 58 72 Z" fill="#2c3280" stroke="#ffd166" stroke-width="0.9"/>
         </g>
 
         <!-- Back Hair -->
-        <path d="M23 36 C16 56, 20 75, 29 80 C35 72, 34 58, 33 48 Z" fill="#a292f5"/>
-        <path d="M77 36 C84 56, 80 75, 71 80 C65 72, 66 58, 67 48 Z" fill="#a292f5"/>
+        <g class="outfit-layer outfit-starlight">
+          <path d="M23 36 C16 56, 20 75, 29 80 C35 72, 34 58, 33 48 Z" fill="#9a8cf2"/>
+          <path d="M77 36 C84 56, 80 75, 71 80 C65 72, 66 58, 67 48 Z" fill="#9a8cf2"/>
+        </g>
+        <g class="outfit-layer outfit-cyber">
+          <path d="M21 34 C10 52, 12 78, 24 85 C31 76, 32 56, 31 46 Z" fill="#ff5eb8"/>
+          <path d="M79 34 C90 52, 88 78, 76 85 C69 76, 68 56, 69 46 Z" fill="#ff5eb8"/>
+        </g>
+        <g class="outfit-layer outfit-pastel">
+          <path d="M23 38 C17 56, 21 73, 30 78 C36 70, 34 58, 33 48 Z" fill="#c8b4f7"/>
+          <path d="M77 38 C83 56, 79 73, 70 78 C64 70, 66 58, 67 48 Z" fill="#c8b4f7"/>
+        </g>
+        <g class="outfit-layer outfit-mage">
+          <path d="M23 36 C15 56, 19 77, 29 82 C35 72, 34 58, 33 48 Z" fill="#4645a8"/>
+          <path d="M77 36 C85 56, 81 77, 71 82 C65 72, 66 58, 67 48 Z" fill="#4645a8"/>
+        </g>
 
-        <!-- Tiny Floating Boots -->
+        <!-- Boots -->
         <g class="mood-layer mood-hover mood-glide mood-cheer mood-pout mood-panicked mood-cry">
-          <ellipse cx="42" cy="91" rx="4.5" ry="6.5" fill="#2a2d5a" stroke="#ffd166" stroke-width="1.2"/>
-          <ellipse cx="58" cy="89" rx="4.5" ry="6.5" fill="#2a2d5a" stroke="#ffd166" stroke-width="1.2"/>
+          <ellipse cx="42" cy="92" rx="4.6" ry="6.4" fill="#2a2d5a" stroke="#ffd166" stroke-width="1.2"/>
+          <ellipse cx="58" cy="90" rx="4.6" ry="6.4" fill="#2a2d5a" stroke="#ffd166" stroke-width="1.2"/>
         </g>
         <g class="mood-layer mood-sit mood-sleep">
-          <ellipse cx="39" cy="86" rx="6.5" ry="4" fill="#2a2d5a" stroke="#ffd166" stroke-width="1.2"/>
-          <ellipse cx="61" cy="86" rx="6.5" ry="4" fill="#2a2d5a" stroke="#ffd166" stroke-width="1.2"/>
+          <ellipse cx="39" cy="87" rx="6.6" ry="4" fill="#2a2d5a" stroke="#ffd166" stroke-width="1.2"/>
+          <ellipse cx="61" cy="87" rx="6.6" ry="4" fill="#2a2d5a" stroke="#ffd166" stroke-width="1.2"/>
         </g>
 
-        <!-- Star-Trimmed Fairy Tunic -->
-        <path d="M35 66 L41 61 L59 61 L65 66 L71 84 C58 88, 42 88, 29 84 Z" fill="url(#dressGrad)" stroke="#9d7bff" stroke-width="1.4"/>
-        <path d="M30 82 C42 86, 58 86, 70 82" fill="none" stroke="#ffd166" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M44 65 L50 74 L56 65" fill="#5ce1e6" opacity="0.85"/>
-        <circle cx="50" cy="70" r="2.6" fill="#ffd166"/>
+        <!-- Outfit Bodies -->
+        <!-- 1. Starlight Hoodie -->
+        <g class="outfit-layer outfit-starlight">
+          <path d="M33 65 L40 60 L60 60 L67 65 L72 85 C58 89, 42 89, 28 85 Z" fill="#29235c" stroke="#5ce1e6" stroke-width="1.5"/>
+          <path d="M40 62 L50 75 L60 62" fill="none" stroke="#9d7bff" stroke-width="2"/>
+          <line x1="50" y1="73" x2="50" y2="87" stroke="#5ce1e6" stroke-width="1.6"/>
+          <circle cx="50" cy="75" r="2.6" fill="#ffd166"/>
+          <path d="M29 82 C42 86, 58 86, 71 82" fill="none" stroke="#5ce1e6" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+        <!-- 2. Cyber Idol -->
+        <g class="outfit-layer outfit-cyber">
+          <path d="M34 65 L40 60 L60 60 L66 65 L73 85 C58 88, 42 88, 27 85 Z" fill="#231238" stroke="#ff6ec7" stroke-width="1.5"/>
+          <path d="M31 76 L69 76 L72 85 C58 88, 42 88, 28 85 Z" fill="#ff2a85" opacity="0.88"/>
+          <path d="M43 62 L50 71 L57 62 Z" fill="#5ce1e6"/>
+          <circle cx="50" cy="69" r="2.5" fill="#fff"/>
+          <path d="M28 83 C42 86, 58 86, 72 83" fill="none" stroke="#5ce1e6" stroke-width="2"/>
+        </g>
+        <!-- 3. Cozy Pastel -->
+        <g class="outfit-layer outfit-pastel">
+          <path d="M33 65 L40 60 L60 60 L67 65 L71 85 C58 89, 42 89, 29 85 Z" fill="#fff3ea" stroke="#c8b4f7" stroke-width="1.5"/>
+          <path d="M41 62 L50 72 L59 62" fill="#e5d9ff"/>
+          <circle cx="50" cy="76" r="1.8" fill="#ffb3c6"/>
+          <circle cx="50" cy="82" r="1.8" fill="#ffb3c6"/>
+          <path d="M30 82 C42 86, 58 86, 70 82" fill="none" stroke="#d8c8ff" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+        <!-- 4. Midnight Mage -->
+        <g class="outfit-layer outfit-mage">
+          <path d="M31 66 L40 59 L60 59 L69 66 L76 86 C60 90, 40 90, 24 86 Z" fill="#1b2056" stroke="#ffd166" stroke-width="1.5"/>
+          <path d="M38 62 L50 75 L62 62 Z" fill="#3a3d9c"/>
+          <path d="M50 67 L51.8 71 L56 71.5 L52.6 74 L53.6 78 L50 75.5 L46.4 78 L47.4 74 L44 71.5 L48.2 71 Z" fill="#ffd166"/>
+          <path d="M26 84 C42 88, 58 88, 74 84" fill="none" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/>
+        </g>
 
-        <!-- Face Base + Soft Rim Light -->
+        <!-- Face Base -->
         <path d="M29 38 C29 56, 38 64, 50 64 C62 64, 71 56, 71 38 C71 25, 62 19, 50 19 C38 19, 29 25, 29 38 Z" fill="#ffece6"/>
         <ellipse cx="36" cy="50" rx="4.8" ry="2.5" fill="#ff94b8" opacity="0.58"/>
         <ellipse cx="64" cy="50" rx="4.8" ry="2.5" fill="#ff94b8" opacity="0.58"/>
 
-        <!-- HOVER / GLIDE / SIT EYES -->
+        <!-- Eyes / Expressions -->
         <g class="mood-layer mood-hover mood-glide mood-sit">
           <g class="mascot-eyes-open">
             <ellipse cx="40" cy="44" rx="4.4" ry="5.5" fill="#1e244c"/>
             <ellipse cx="60" cy="44" rx="4.4" ry="5.5" fill="#1e244c"/>
-            <path d="M36 46 Q40 49 44 46" fill="#5ce1e6" opacity="0.7"/>
-            <path d="M56 46 Q60 49 64 46" fill="#5ce1e6" opacity="0.7"/>
+            <path d="M36 46 Q40 49 44 46" fill="#5ce1e6" opacity="0.78"/>
+            <path d="M56 46 Q60 49 64 46" fill="#5ce1e6" opacity="0.78"/>
             <circle cx="38.5" cy="41.5" r="1.7" fill="#fff"/>
             <circle cx="58.5" cy="41.5" r="1.7" fill="#fff"/>
             <circle cx="41.5" cy="46.2" r="0.9" fill="#ffd166"/>
@@ -1124,7 +1331,6 @@
           <path d="M46.5 55 Q50 58 53.5 55" fill="none" stroke="#c86b7a" stroke-width="1.6" stroke-linecap="round"/>
         </g>
 
-        <!-- CHEER -->
         <g class="mood-layer mood-cheer">
           <path d="M35 45 Q40 39 45 45" fill="none" stroke="#241942" stroke-width="2.4" stroke-linecap="round"/>
           <path d="M55 45 Q60 39 65 45" fill="none" stroke="#241942" stroke-width="2.4" stroke-linecap="round"/>
@@ -1133,7 +1339,6 @@
           <path class="mascot-sparkle" d="M84 22 L85.5 26 L89.5 27.5 L85.5 29 L84 33 L82.5 29 L78.5 27.5 L82.5 26 Z" fill="#5ce1e6"/>
         </g>
 
-        <!-- POUT -->
         <g class="mood-layer mood-pout">
           <path d="M35 38 L44 42" stroke="#241942" stroke-width="2.2" stroke-linecap="round"/>
           <path d="M65 38 L56 42" stroke="#241942" stroke-width="2.2" stroke-linecap="round"/>
@@ -1147,7 +1352,6 @@
           </g>
         </g>
 
-        <!-- PANICKED -->
         <g class="mood-layer mood-panicked">
           <ellipse cx="40" cy="44" rx="5.2" ry="6" fill="#fff" stroke="#1e244c" stroke-width="1.7"/>
           <ellipse cx="60" cy="44" rx="5.2" ry="6" fill="#fff" stroke="#1e244c" stroke-width="1.7"/>
@@ -1157,7 +1361,6 @@
           <path class="mascot-tear" d="M74 30 C71 35, 71 39, 74 39 C77 39, 77 35, 74 30 Z" fill="#5ce1e6"/>
         </g>
 
-        <!-- CRY -->
         <g class="mood-layer mood-cry">
           <path d="M35 42 Q40 39 45 42" fill="none" stroke="#241942" stroke-width="2" stroke-linecap="round"/>
           <path d="M55 42 Q60 39 65 42" fill="none" stroke="#241942" stroke-width="2" stroke-linecap="round"/>
@@ -1166,7 +1369,6 @@
           <path class="mascot-tear" style="animation-delay:0.45s" d="M63 45 C61 50, 61 53, 63 53 C65 53, 65 50, 63 45 Z" fill="#5ce1e6"/>
         </g>
 
-        <!-- SLEEP -->
         <g class="mood-layer mood-sleep">
           <path d="M35 45 Q40 49 45 45" fill="none" stroke="#241942" stroke-width="2" stroke-linecap="round"/>
           <path d="M55 45 Q60 49 65 45" fill="none" stroke="#241942" stroke-width="2" stroke-linecap="round"/>
@@ -1175,11 +1377,55 @@
           <text class="mascot-zzz two" x="80" y="20" fill="#ffd166" font-size="9" font-weight="900">z</text>
         </g>
 
-        <!-- Front Hair Bangs & Star Hairclip -->
-        <path d="M25 39 C26 20, 38 14, 50 14 C62 14, 74 20, 75 39 C71 31, 66 26, 61 34 C56 26, 50 26, 46 35 C41 26, 33 27, 25 39 Z" fill="url(#hairGrad)"/>
-        <path d="M64 25 L66.5 29 L71 30 L67.5 32.5 L68 37 L64 34.5 L60 37 L60.5 32.5 L57 30 L61.5 29 Z" fill="#ff6ec7" stroke="#ffd166" stroke-width="0.9"/>
+        <!-- Front Hair Bangs (outfit-tinted) -->
+        <g class="outfit-layer outfit-starlight">
+          <path d="M25 39 C26 20, 38 14, 50 14 C62 14, 74 20, 75 39 C71 31, 66 26, 61 34 C56 26, 50 26, 46 35 C41 26, 33 27, 25 39 Z" fill="url(#hairStarlight)"/>
+        </g>
+        <g class="outfit-layer outfit-cyber">
+          <path d="M25 39 C26 20, 38 14, 50 14 C62 14, 74 20, 75 39 C71 31, 66 26, 61 34 C56 26, 50 26, 46 35 C41 26, 33 27, 25 39 Z" fill="url(#hairCyber)"/>
+        </g>
+        <g class="outfit-layer outfit-pastel">
+          <path d="M25 39 C26 20, 38 14, 50 14 C62 14, 74 20, 75 39 C71 31, 66 26, 61 34 C56 26, 50 26, 46 35 C41 26, 33 27, 25 39 Z" fill="url(#hairPastel)"/>
+        </g>
+        <g class="outfit-layer outfit-mage">
+          <path d="M25 39 C26 20, 38 14, 50 14 C62 14, 74 20, 75 39 C71 31, 66 26, 61 34 C56 26, 50 26, 46 35 C41 26, 33 27, 25 39 Z" fill="url(#hairMage)"/>
+        </g>
+
+        <!-- Headgear Accessories per Outfit -->
+        <!-- Starlight Hoodie: Halo + subtle cat hood ears -->
+        <g class="outfit-layer outfit-starlight">
+          <path d="M27 25 L23 11 L37 19 Z" fill="#29235c" stroke="#5ce1e6" stroke-width="1.3"/>
+          <path d="M73 25 L77 11 L63 19 Z" fill="#29235c" stroke="#5ce1e6" stroke-width="1.3"/>
+          <g class="halo-spin">
+            <ellipse cx="50" cy="11" rx="16" ry="3.8" fill="none" stroke="url(#haloGrad)" stroke-width="2.1"/>
+            <path d="M50 2 L51.8 6.5 L56 8 L51.8 9.5 L50 14 L48.2 9.5 L44 8 L48.2 6.5 Z" fill="#ffd166"/>
+          </g>
+        </g>
+        <!-- Cyber Idol: Neon headset + twin ribbons -->
+        <g class="outfit-layer outfit-cyber">
+          <path d="M24 38 C23 14, 77 14, 76 38" fill="none" stroke="#5ce1e6" stroke-width="2.6"/>
+          <rect x="19" y="34" width="7" height="12" rx="3" fill="#ff2a85" stroke="#fff" stroke-width="1"/>
+          <rect x="74" y="34" width="7" height="12" rx="3" fill="#ff2a85" stroke="#fff" stroke-width="1"/>
+          <path d="M68 20 L79 14 L75 26 Z" fill="#5ce1e6"/>
+          <circle cx="67" cy="21" r="3" fill="#ff6ec7" stroke="#fff" stroke-width="0.9"/>
+        </g>
+        <!-- Cozy Pastel: Soft beret + pastel bow -->
+        <g class="outfit-layer outfit-pastel">
+          <ellipse cx="48" cy="18" rx="22" ry="9" fill="#e5d9ff" stroke="#c8b4f7" stroke-width="1.4" transform="rotate(-8 48 18)"/>
+          <circle cx="44" cy="9" r="3" fill="#fff3ea" stroke="#c8b4f7" stroke-width="1"/>
+          <path d="M65 24 L73 20 L71 29 Z" fill="#ffb3c6"/>
+          <circle cx="64" cy="25" r="2.6" fill="#fff3ea"/>
+        </g>
+        <!-- Midnight Mage: Pointed wizard hat with gold star band -->
+        <g class="outfit-layer outfit-mage">
+          <ellipse cx="50" cy="21" rx="28" ry="6" fill="#1b2056" stroke="#ffd166" stroke-width="1.3"/>
+          <path d="M33 20 L53 1 L68 20 Z" fill="#1b2056" stroke="#ffd166" stroke-width="1.2"/>
+          <path d="M36 18 C44 15, 56 15, 64 18" fill="none" stroke="#ffd166" stroke-width="2.4"/>
+          <circle cx="50" cy="14" r="2.3" fill="#ffd166"/>
+        </g>
       </svg>
     </div>
+    <span class="mascot-nameplate">Luma</span>
   </div>
 
   <canvas id="shareCanvas" width="900" height="1220" style="display:none;"></canvas>
@@ -1189,7 +1435,7 @@
       'use strict';
 
       /* =====================================================================
-         1. CONSTANTS, KEYS & CONTENT-ONLY MASCOT LINES (UI is strictly English)
+         1. CONSTANTS & STORAGE KEYS (UI strictly English)
          ===================================================================== */
       const APP_URL = 'https://taraappofficial.github.io/VibeRoom/';
       const KEYS = {
@@ -1200,11 +1446,27 @@
         streak: 'viberoom_daily_streak_v2',
         xp: 'viberoom_xp_v2',
         nickname: 'viberoom_nickname_v2',
-        sound: 'viberoom_sound_v2'
+        sound: 'viberoom_sound_v2',
+        lumaOutfit: 'viberoom_luma_outfit',
+        lumaSpeechMuted: 'viberoom_luma_speech_muted',
+        lumaChatter: 'viberoom_luma_chatter'
       };
       const LANG_ORDER = ['en', 'bn', 'hi'];
       const LANG_BADGE = { en: 'EN', bn: 'বাং', hi: 'हिं' };
       const LANG_NAME = { en: 'English', bn: 'বাংলা', hi: 'हिन्दी' };
+
+      const OUTFITS = {
+        starlight: 'Starlight Hoodie',
+        cyber: 'Cyber Idol',
+        pastel: 'Cozy Pastel',
+        mage: 'Midnight Mage'
+      };
+
+      const CHATTER_INTERVALS = {
+        quiet:  [34000, 48000],
+        normal: [12000, 20000],
+        chatty: [7000, 11000]
+      };
 
       const THEME_LABELS = {
         all: '✨ All',
@@ -1213,98 +1475,653 @@
         gk: '⚡ Rapid-Fire GK'
       };
 
-      const CHAT_PRESETS = ['GG!', 'Nice clutch', 'Haha', 'Rematch?', 'Your turn!'];
+      const CHAT_PRESETS = ['GG!', 'Nice clutch', 'Haha', 'Roast', 'Rematch?', 'Your turn!'];
 
-      // Content-only language lines for the floating anime companion
-      const MASCOT_LINES = {
-        en: {
-          hover: ['Ready to float into fun? ✨', 'Tap me gently~', 'What a starry vibe!'],
-          glide: ['Gliding through the room~', 'Checking who leads! 👀'],
-          sit: ['Resting my wings for a bit~', 'Waiting for the next round!'],
-          cheer: ['Yay!! Incredible play! ✨', 'Double-tap sparkles! 💖', 'Champion energy! 🏆'],
-          pout: ['Hmph! Don’t poke me! 😤', 'Careful, I’ll pout! 💢'],
-          panicked: ['AAAHH! Too high, slow down! 😱', 'My wings are spinning!!'],
-          cry: ['Aww… we’ll bounce back! 💧', 'Don’t worry, next round is ours!'],
-          sleep: ['Zzz… dreaming of stars…', 'Wake me when the match starts…'],
-          room_ready: 'Room {code} is live! Let’s fly! ✨',
-          correct: 'Brilliantly done! Sparkle power! ✨',
-          wrong: 'Oops! So close, try the next one!',
-          timeout: 'Time’s up! Fly faster next round!',
-          win: 'We won #1!! Pure starlight! 🏆',
-          bye: 'See you soon, traveler! ✨',
-          tod_dare: 'Ooh a Dare! Brave choice! 🔥',
-          tod_truth: 'Tell the truth, no hiding! 🤫',
-          skip: 'Skipped! Fresh prompt incoming!',
-          combo: 'Whoa! {x}x Speed Combo!! 🔥',
-          landing: 'Whew! Soft bounce landing! 😵'
-        },
-        bn: {
-          hover: ['খেলতে রেডি? চলো উড়ি! ✨', 'আমাকে আস্তে ট্যাপ করো~', 'কী দারুণ ভাইব!'],
-          glide: ['রুমের চারপাশে ঘুরছি~', 'কে জিতছে দেখছি! 👀'],
-          sit: ['ডানা একটু বিশ্রাম নিচ্ছে~', 'পরের রাউন্ডের অপেক্ষা!'],
-          cheer: ['ওয়াও!! জাস্ট জস! ✨', 'ডাবল-ট্যাপ ভালোবাসা! 💖', 'চ্যাম্পিয়ন ভাইব! 🏆'],
-          pout: ['হুম! খোঁচা দেবে না! 😤', 'রাগ করে ফেলবো কিন্তু! 💢'],
-          panicked: ['আআআহ! এত উঁচুতে কেন?! 😱', 'আমার ডানা ঘুরছে!!'],
-          cry: ['উফ… পরের রাউন্ডে ঘুরে দাঁড়াবো! 💧', 'মন খারাপ করো না!'],
-          sleep: ['Zzz… তারার স্বপ্ন দেখছি…', 'গেম শুরু হলে ডেকে দিও…'],
-          room_ready: 'রুম {code} রেডি! চলো খেলি! ✨',
-          correct: 'জস! একদম প্রো খেলা! ✨',
-          wrong: 'উপস! ভুল হয়ে গেল, পরেরটা হবে!',
-          timeout: 'সময় শেষ! পরের বার আরও দ্রুত!',
-          win: 'আমরা #১! তারার মতো জিতলাম! 🏆',
-          bye: 'আবার দেখা হবে বন্ধু! ✨',
-          tod_dare: 'ওওও ডেয়ার! দারুণ সাহস! 🔥',
-          tod_truth: 'একদম সত্যি বলো কিন্তু! 🤫',
-          skip: 'স্কিপ! নতুন প্রশ্ন আসছে!',
-          combo: 'ওয়াও! {x}x স্পিড কম্বো!! 🔥',
-          landing: 'উফ! নরম ল্যান্ডিং হলো! 😵'
-        },
-        hi: {
-          hover: ['खेलने चलें? चलो उड़ें! ✨', 'मुझे प्यार से टैप करो~', 'कितना मस्त वाइब है!'],
-          glide: ['रूम में घूम रही हूँ~', 'देखते हैं कौन जीतेगा! 👀'],
-          sit: ['पंखों को थोड़ा आराम~', 'अगले राउंड का इंतज़ार!'],
-          cheer: ['वाह!! कमाल कर दिया! ✨', 'डबल-टैप स्पार्कल्स! 💖', 'चैंपियन वाइब! 🏆'],
-          pout: ['हुंह! तंग मत करो! 😤', 'मैं नाराज़ हो जाऊँगी! 💢'],
-          panicked: ['आआआह! इतना ऊपर मत ले जाओ! 😱', 'मेरे पंख चकरा रहे हैं!!'],
-          cry: ['अरे… अगले राउंड में जीतेंगे! 💧', 'चिंता मत करो, हम जीतेंगे!'],
-          sleep: ['Zzz… तारों के सपने देख रही हूँ…', 'मैच शुरू हो तो जगा देना…'],
-          room_ready: 'रूम {code} तैयार है! चलो खेलें! ✨',
-          correct: 'कमाल! बिल्कुल प्रो शॉट! ✨',
-          wrong: 'अरे! बस थोड़ा चूक गए!',
-          timeout: 'समय समाप्त! अगली बार तेज़!',
-          win: 'हम #1 आए! असली स्टारलाइट! 🏆',
-          bye: 'जल्द मिलेंगे दोस्त! ✨',
-          tod_dare: 'ओहो डेयर! हिम्मत वाला फ़ैसला! 🔥',
-          tod_truth: 'सच बोलना, छिपाना मत! 🤫',
-          skip: 'स्किप! नया सवाल आ रहा है!',
-          combo: 'वाह! {x}x स्पीड कॉम्बो!! 🔥',
-          landing: 'उफ़! सॉफ्ट बाउंस लैंडिंग! 😵'
-        }
-      };
-
-      // Default content language is strictly 'en', persisted in viberoom_lang
+      // Default content language strictly 'en'
       let contentLang = localStorage.getItem(KEYS.lang);
       if (!LANG_ORDER.includes(contentLang)) contentLang = 'en';
 
       /* =====================================================================
-         2. 110 BUILT-IN LOCALIZED STARTER ITEMS (en | bn | hi) WITH THEME TAGS
-            Tags: 'friends' (Friends & Roast) | 'gaming' (Gaming / Pop-Culture) | 'gk' (Rapid-Fire GK)
-            35 Speed Quiz + 25 Majority Vote + 20 Clutch 2P + 15 Truth + 15 Dare
+         2. LUMA TALKATIVE DIALOGUE BANK
+            10 unique cute anime-girl lines per category per language (en|bn|hi)
+            Categories: greeting, idle_chatter, tap_pout, double_tap_cheer,
+              lift_panicked, drop_land, quiz_correct, quiz_streak, quiz_wrong,
+              truth_dare_pick, truth_dare_skip, chat_react, sleepy, wakeup,
+              ask_tip, win, timeout
+         ===================================================================== */
+      const LUMA_DIALOGUE = {
+        en: {
+          greeting: [
+            'Hiii! Luma reporting for party chaos~ ✨',
+            'Ooh, you’re back! Ready to shine today?',
+            'Room lights on, vibes up! Let’s play! 💖',
+            'Starlight check: 100% sparkle, 0% boring!',
+            'Hey traveler! Drag me around if you want~',
+            'I saved you the best seat in VibeRoom!',
+            'Yay! My favorite player just logged in! ✨',
+            'New match energy! Who are we beating first?',
+            'Luma’s wings are warmed up and ready~',
+            'Welcome back! No sleep till we grab #1! 🏆'
+          ],
+          idle_chatter: [
+            'Psst… I bet you’re gonna win this one~',
+            'Is it just me or is this room extra cozy?',
+            'My outfit feels so sparkly today! ✨',
+            'I’m watching the chat like a tiny hawk 👀',
+            'Lowkey rooting for the funniest player here.',
+            'Need a break? Double-tap me for confetti vibes!',
+            'I wonder what snack everyone is eating right now…',
+            'Don’t mind me, just floating and judging mildly~',
+            'Psst… faster taps mean bigger combo points!',
+            'Starlight tip: chaos makes Truth or Dare 10x better!'
+          ],
+          tap_pout: [
+            'Heyy! Don’t poke my nose like that! 😤',
+            'Hmph! One tap? That’s rude, y’know! 💢',
+            'Eep! My hair took forever to style!',
+            'Stop poking me or I’ll float away~',
+            'Mean! You owe me a double-tap apology!',
+            'Pffft, hands off the fairy wings please!',
+            'Tch! Do I look like a quiz buzzer to you?',
+            'Okay fine, one poke… NO more though! 😠',
+            'Hey! You’re messing up my dramatic hover!',
+            'Whoa there, gentle! I’m delicate starlight!'
+          ],
+          double_tap_cheer: [
+            'Eeee! Double-tap sparkles!! 💖✨',
+            'Yayaya! That felt so warm and fuzzy!',
+            'Besties forever! You’re literally the best!',
+            'Sparkle burst activated! Woo-hoo!!',
+            'Hehe, you actually know how to cheer me up~',
+            '10/10 vibe! Sending virtual starlight hugs!',
+            'My wings are glowing twice as bright now! ✨',
+            'Okay, you’re officially my favorite human!',
+            'Double-tap energy = guaranteed win luck!',
+            'Aww, stop it… you’re making me blush! 💕'
+          ],
+          lift_panicked: [
+            'AAAHH! Too high!! Slow down!! 😱',
+            'WHOA WHOA! My wings are spinning!!',
+            'EEEP! Put me down, I’m dizzyyy!',
+            'Not the sky launch! Help, gravity!!',
+            'Hey! I’m not a paper airplane!! 😱',
+            'WAAAA! My outfit is flapping wildly!',
+            'Slow down before I lose my halo!!',
+            'Oh no oh no oh no, turbulence alert!',
+            'Stop shaking the fairy! Emergency landing!',
+            'I regret everything! Too fast!! 💦'
+          ],
+          drop_land: [
+            'Whew! 10/10 soft bounce landing~ 😵',
+            'Oof… my boots barely survived that!',
+            'Boing! Okay, gravity won that round.',
+            'Haha, almost stuck the superhero pose!',
+            'Safe landing! Only slightly dizzy… maybe.',
+            'Boop! Ground control, Luma has landed!',
+            'Next time give me a warning parachute! 😤',
+            'Ow—just kidding, I’m basically fluff!',
+            'Steady… steady… nailed the landing! ✨',
+            'Phew! Everything is spinning in pastel colors.'
+          ],
+          quiz_correct: [
+            'BOOM! Big brain sparkle moment! ✨',
+            'YESSS! Clean answer, zero hesitation!',
+            'Nailed it!! You’re actually cracked!',
+            'Oooo look at those pro reflexes! 💖',
+            'Correct! Luma approves with ten stars!',
+            'Sheesh, save some points for the squad!',
+            'Fast AND right? Iconic behavior! ⚡',
+            'Ding ding ding! Victory dance time!',
+            'My favorite genius strikes again!',
+            'Too easy for you, huh? Keep going! 🏆'
+          ],
+          quiz_streak: [
+            'WHOA! {x}x Speed Combo!! Unstoppable! 🔥',
+            '{x}x streak?! Someone stop this legend!',
+            'Blazing fast! {x}x combo sparkles! ✨',
+            'You’re on fire! {x}x combo bonus locked!',
+            'Luma can’t even keep up! {x}x combo!!',
+            'Certified clutch energy! {x}x streak! ⚡',
+            'No mercy! {x}x fast combo and climbing!',
+            'Ooh, glowing aura unlocked: {x}x combo!',
+            'Squad is shook! {x}x speed streak!!',
+            'Keep tapping like that, {x}x queen/king! 🔥'
+          ],
+          quiz_wrong: [
+            'Oop—so close! Don’t sweat it! 💧',
+            'Hehe, trick question got you there!',
+            'Aww, next one is totally yours!',
+            'We pretend nobody saw that tap, okay? 😉',
+            'Oof! Even geniuses slip once in a while!',
+            'Plot twist! You’ll bounce back harder!',
+            'Shake it off! Luma still believes in you!',
+            'Yikes, wrong door—try the shiny one next!',
+            'Don’t pout! Double points energy next round!',
+            'Mistakes just build dramatic comeback arcs!'
+          ],
+          truth_dare_pick: [
+            'Ooh juicy! No backing out now~ 👀',
+            'Brave choice! Let’s see the drama unfold!',
+            'Truth or Dare time! Popcorn ready! 🍿',
+            'Tell it real or commit full chaos!',
+            'Hehe, I love when things get bold! 🔥',
+            'Lock it in! The whole room is watching!',
+            'Ooh spicy pick! Make it unforgettable!',
+            'Go on, impress your squad right now!',
+            'No hiding behind emojis—well, maybe a little!',
+            'Cue the dramatic anime spotlight! ✨'
+          ],
+          truth_dare_skip: [
+            'Booo! Chicken alert! Just kidding~ 🐔',
+            'Skipped?! Somebody’s hiding a secret!',
+            'A tactful retreat, huh? Fair enough!',
+            'Hmph! Running away from the spotlight!',
+            'Okay fine, fresh prompt—no dodging this one!',
+            'Ooh, dodging like a ninja! Use skips wisely!',
+            'Teasing you softly… you skipped fast! 😂',
+            'Fresh card coming up! Hope it’s bolder!',
+            'Haha, strategic skip unlocked!',
+            'Luma noticed that skip~ Don’t get shy!'
+          ],
+          chat_react: [
+            'Hehe, this chat is pure gold! 😂',
+            'GG vibes only! Best lobby ever!',
+            'Oooo nice clutch energy in chat! 🔥',
+            'A roast?! Grab the fire extinguisher!',
+            'Rematch? Oh yes, Luma is SO ready!',
+            'Haha I’m literally giggling up here!',
+            'Keep the hype rolling, squad! ✨',
+            'I love reading your messages~',
+            'Spicy chat alert! Keep it playful! 💖',
+            'Crowd goes wild!! What a moment!'
+          ],
+          sleepy: [
+            'Zzz… counting tiny glowing stars…',
+            'Yawn… my wings feel super heavy…',
+            'Just resting my eyes for two seconds… zzz…',
+            'Dreaming about midnight snacks and #1 trophies…',
+            'Wake me when someone gets a combo… zzz…',
+            'So cozy… drifting on a pastel cloud…',
+            'Sleepy fairy mode engaged… nighty~',
+            'Mmm… starry lullaby vibes… zzz…',
+            'If you tap me gently, I’ll wake up… maybe.',
+            'Zzz… tell the bots to be nice…'
+          ],
+          wakeup: [
+            'Wah! I’m awake, I’m awake! ✨',
+            'Oh! Did the round start?! I’m ready!',
+            'Yawn~ Hello again! Did I miss drama?',
+            'Blink blink… Luma is back online! 💖',
+            'Oops, drifted off! Let’s win this now!',
+            'Oh good, you woke me right in time!',
+            'Stretching my wings—okay, full focus!',
+            'Who said "rematch"? My ears perked up!',
+            'Back from starland! What’s the score?',
+            'I wasn’t sleeping, I was… strategizing! 😤'
+          ],
+          ask_tip: [
+            'Luma Tip: Fast answers in the first 60% of the timer trigger 2x–4x Speed Combos! 🔥',
+            'Luma Tip: In Majority Vote, think like your squad—not just the textbook!',
+            'Luma Tip: Save Truth/Dare skips for the absolute wildest prompt!',
+            'Luma Tip: Tap any player’s name in chat for Mute, Block, or Report.',
+            'Luma Tip: Switch your outfit in Luma Controls up top anytime! ✨',
+            'Luma Tip: Use the Theme Filter in the lobby for Gaming, GK, or Friends & Roast!',
+            'Luma Tip: Double-tap me when you’re feeling stuck for good luck sparkles! 💖',
+            'Luma Tip: Dare prompts give +150 pts—worth the chaos if you’re trailing!',
+            'Luma Tip: You can drag me anywhere safe, or hit Reset Spot if I wander.',
+            'Luma Tip: Want custom inside jokes? Open Custom Packs in the lobby!'
+          ],
+          win: [
+            'CHAMPION!! We literally stole the crown! 🏆',
+            'Pure starlight victory! So proud of you! ✨',
+            'Number ONE!! Confetti forever! 🎉',
+            'Bow down to the VibeRoom MVP! 💖',
+            'We crushed it! Victory wings flapping max!',
+            'Best match ever! Screenshot that Share Card!',
+            'GG EZ! Wait—friendly GG! You rocked it!',
+            'Golden podium vibes!! Take a bow! 👑',
+            'Luma’s lucky charm worked 100%! 🏆',
+            'Top of the board! Rematch to defend it?'
+          ],
+          timeout: [
+            'Time’s up! Blink and you miss it! ⏱️',
+            'Whoa, clock moved too fast right there!',
+            'Oof, buzzed out! Tap quicker next round!',
+            'Even Luma didn’t see that timer hit zero!',
+            'No worries—shake it off for the next one!',
+            'Next round: instant reflexes mode ON! ⚡',
+            'Aw, almost! Keep one thumb hovering!',
+            'Timer said nope! Revenge round incoming!',
+            'Too much thinking, more trusting your gut!',
+            'Clock wins this one… you win the next!'
+          ]
+        },
+        bn: {
+          greeting: [
+            'হাইই! লুমা চলে এসেছে পার্টির মজা নিয়ে~ ✨',
+            'ওওও, আবার এলে! আজকে জিতবে তো?',
+            'রুমের লাইট অন, ভাইব ফুল! চলো খেলি! 💖',
+            'তারার মতো ঝলমল করছে আজ সব কিছু!',
+            'হেই বন্ধু! ইচ্ছা করলে আমাকে ড্র্যাগ করে ঘোরাও~',
+            'তোমার জন্য সেরা সিটটা বাঁচিয়ে রেখেছি!',
+            'ওয়াও! আমার প্রিয় প্লেয়ার চলে এসেছে! ✨',
+            'নতুন ম্যাচের এনার্জি! প্রথমে কাকে হারাবো?',
+            'লুমার ডানা একদম রেডি ওড়ার জন্য~',
+            'চলো #১ না হওয়া পর্যন্ত থামবো না! 🏆'
+          ],
+          idle_chatter: [
+            'শোনো… আমার মনে হচ্ছে এই রাউন্ড তুমিই জিতবে~',
+            'এই রুমটা আজ একটু বেশিই আরামদায়ক লাগছে!',
+            'আজ আমার আউটফিটটা দারুণ লাগছে না? ✨',
+            'চ্যাটের ওপর আমি চুপচাপ নজর রাখছি 👀',
+            'সবচেয়ে মজার প্লেয়ারটার জন্য চুপিসারে চিয়ার করছি!',
+            'মন খারাপ? ডাবল-ট্যাপ করো, স্পার্কল দেবো!',
+            'কে কী স্ন্যাকস খাচ্ছে ভাবছি… আমারও খিদে পেল!',
+            'কিছু মনে করো না, শুধু উড়ে উড়ে দেখছি~',
+            'টিপস: দ্রুত ট্যাপ করলে কম্বো পয়েন্ট বেশি পাবে!',
+            'ট্রুথ অর ডেয়ারে একটু দুষ্টুমি থাকলে বেশি জমে!'
+          ],
+          tap_pout: [
+            'এইই! আমার নাকে খোঁচা দেবে না! 😤',
+            'হুম! এক ট্যাপ? মোটেও ভদ্রতা না! 💢',
+            'উফ! চুলটা ঠিক করতে অনেক সময় লেগেছে!',
+            'খোঁচা দেওয়া থামাও, নইলে উড়ে চলে যাবো~',
+            'দুষ্টু! এখন ডাবল-ট্যাপ করে সরি বলো!',
+            'আমার ডানায় হাত দেবে না প্লিজ!',
+            'আমাকে কি কুইজের বাজার মনে হয় নাকি?',
+            'আচ্ছা একবার ঠিক আছে… আর না! 😠',
+            'এই! আমার ড্রামাটিক ফ্লোটিং নষ্ট করছো!',
+            'আস্তে! আমি কিন্তু তারার আলোয় তৈরি!'
+          ],
+          double_tap_cheer: [
+            'ইয়াহু!! ডাবল-ট্যাপ স্পার্কলস!! 💖✨',
+            'ওয়াও! কী দারুণ আদর লাগলো!',
+            'বেস্টি ফরএভার! তুমিই সেরা!',
+            'স্পার্কল বিস্ফোরণ! উহুউ!!',
+            'হিহি, আমার মন ভালো করতে ঠিকই জানো~',
+            '১০/১০ ভাইব! ভার্চুয়াল আলিঙ্গন নাও!',
+            'আমার ডানা দ্বিগুণ উজ্জ্বল হয়ে গেল! ✨',
+            'আজ থেকে তুমিই আমার ফেভারিট মানুষ!',
+            'ডাবল-ট্যাপ মানেই জেতার লাক আনলক!',
+            'আরে থামো… লজ্জা পেয়ে যাচ্ছি তো! 💕'
+          ],
+          lift_panicked: [
+            'আআআহ! এত উঁচুতে কেন?! 😱',
+            'ওরে বাবা! আমার ডানা ঘুরছে!!',
+            'ইইপ! নামাও আমাকে, মাথা ঘুরছে!',
+            'আকাশে ছুঁড়ে দিও না! বাঁচাও!!',
+            'এই! আমি কাগজের প্লেন নই!! 😱',
+            'ওয়াআআ! আমার ড্রেস উড়ে যাচ্ছে!',
+            'আস্তে! আমার হ্যালোটা পড়ে যাবে!!',
+            'হায় হায়, টার্বুলেন্স অ্যালার্ট!',
+            'ফেয়ারিকে নাড়াবে না! ইমার্জেন্সি ল্যান্ডিং!',
+            'ভুল হয়ে গেছে! এত জোরে না!! 💦'
+          ],
+          drop_land: [
+            'উফ! ১০/১০ নরম বাউন্স ল্যান্ডিং~ 😵',
+            'ওফ… আমার বুট জোড়া বেঁচে গেল!',
+            'বয়িং! আচ্ছা গ্র্যাভিটি জিতে গেল!',
+            'হাহা, প্রায় সুপারহিরো পোজ হয়ে গিয়েছিল!',
+            'সেফ ল্যান্ডিং! শুধু একটু মাথা ঘুরছে…',
+            'বুপ! লুমা মাটিতে ফিরে এসেছে!',
+            'পরের বার প্যারাশুট দিও প্লিজ! 😤',
+            'ব্যথা? না না, আমি তো তুলোর মতো হালকা!',
+            'সামলে… সামলে… একদম পারফেক্ট ল্যান্ডিং! ✨',
+            'হুফ! সব কিছু প্যাস্টেল রঙে ঘুরছে!'
+          ],
+          quiz_correct: [
+            'বুম! একদম বিগ ব্রেন মোমেন্ট! ✨',
+            'ইয়েসসস! দারুণ সঠিক উত্তর!',
+            'ফাটিয়ে দিলে!! তুমি সত্যিই প্রো!',
+            'ওওও কী স্পিড আর রিফ্লেক্স! 💖',
+            'সঠিক! লুমার পক্ষ থেকে দশটা স্টার!',
+            'আরে অন্যদের জন্যও কিছু পয়েন্ট রাখো!',
+            'দ্রুত এবং সঠিক—অসাধারণ! ⚡',
+            'ডিং ডিং ডিং! জয়ের নাচ শুরু!',
+            'আমার প্রিয় জিনিয়াস আবার চমকালো!',
+            'খুব সহজ লাগছে তাই না? চালিয়ে যাও! 🏆'
+          ],
+          quiz_streak: [
+            'ওয়াও! {x}x স্পিড কম্বো!! থামানো যাচ্ছে না! 🔥',
+            '{x}x স্ট্রিক?! কেউ এই লেজেন্ডকে থামাও!',
+            'দারুণ গতি! {x}x কম্বো স্পার্কলস! ✨',
+            'আগুন জ্বালিয়ে দিলে! {x}x বোনাস লক!',
+            'লুমাও তাল মেলাতে পারছে না! {x}x কম্বো!!',
+            'খাঁটি ক্লাচ এনার্জি! {x}x স্ট্রিক! ⚡',
+            'কোনো ছাড় নেই! {x}x ফাস্ট কম্বো!',
+            'ওওও গ্লোয়িং অরা আনলক: {x}x কম্বো!',
+            'পুরো স্কোয়াড অবাক! {x}x স্পিড স্ট্রিক!!',
+            'এভাবেই ট্যাপ করতে থাকো, {x}x প্রো! 🔥'
+          ],
+          quiz_wrong: [
+            'উপস—খুব কাছাকাছি ছিল! চিন্তা নেই! 💧',
+            'হিহি, প্রশ্নটা একটু প্যাঁচানো ছিল!',
+            'আরে পরেরটা একদম তোমারই!',
+            'কেউ দেখেনি এই ট্যাপটা, ওকে? 😉',
+            'ওফ! জিনিয়াসরাও মাঝে মাঝে ভুল করে!',
+            'প্লট টুইস্ট! পরের বার আরও জোরে ফিরবে!',
+            'মন খারাপ করো না, লুমা পাশে আছে!',
+            'ইশ, ভুল দরজা—পরের বার সঠিকটা হবে!',
+            'মুখ গোমড়া করো না! পরের রাউন্ড তোমার!',
+            'ভুল থেকেই সেরা কামব্যাক তৈরি হয়!'
+          ],
+          truth_dare_pick: [
+            'ওওও ইন্টারেস্টিং! এখন পিছিয়ে যাওয়া যাবে না~ 👀',
+            'সাহসী চয়েস! দেখি কী মজা হয়!',
+            'ট্রুথ অর ডেয়ার টাইম! পপকর্ন রেডি! 🍿',
+            'সত্যি বলো বা পুরো মজা করে ডেয়ার নাও!',
+            'হিহি, খেলাটা জমে উঠলে দারুণ লাগে! 🔥',
+            'লক করো! পুরো রুম দেখছে কিন্তু!',
+            'বাহ দারুণ পিক! স্মরণীয় করে দাও!',
+            'যাও, স্কোয়াডকে চমকে দাও এখনই!',
+            'লুকোনো যাবে না কিন্তু!',
+            'ড্রামাটিক অ্যানিমে স্পটলাইট অন! ✨'
+          ],
+          truth_dare_skip: [
+            'বুউ! ভয় পেয়ে গেলে? মজা করলাম~ 🐔',
+            'স্কিপ?! মনে হয় বড় কোনো সিক্রেট আছে!',
+            'স্মার্ট রিটারিট? আচ্ছা ঠিক আছে!',
+            'হুম! স্পটলাইট থেকে পালিয়ে যাচ্ছো!',
+            'নতুন প্রশ্ন আসছে—এবার পালানো যাবে না!',
+            'নিনজার মতো ডজ করলে! স্কিপ ভেবে খরচ করো!',
+            'খুনসুটি করছি… খুব তাড়াতাড়ি স্কিপ করলে! 😂',
+            'ফ্রেশ কার্ড আসছে! আশা করি আরও মজার হবে!',
+            'হাহা, কৌশলগত স্কিপ আনলক!',
+            'লুমা সব দেখছে~ লাজুক হওয়ার কিছু নেই!'
+          ],
+          chat_react: [
+            'হিহি, এই চ্যাটটা জাস্ট জস! 😂',
+            'শুধু GG ভাইব! সেরা লবি!',
+            'ওওও চ্যাটে দারুণ ক্লাচ এনার্জি! 🔥',
+            'রোস্ট?! তাড়াতাড়ি ফায়ার এক্সটিংগুইশার আনো!',
+            'রিম্যাচ? হ্যাঁ, লুমা একদম রেডি!',
+            'হাহা আমি ওপরে বসে হাসছি!',
+            'এভাবেই হাইপ ধরে রাখো স্কোয়াড! ✨',
+            'তোমাদের মেসেজ পড়তে দারুণ লাগে~',
+            'ঝাল ঝাল চ্যাট! কিন্তু মজার মধ্যেই রেখো! 💖',
+            'পুরো রুম জমে গেছে!! কী মুহূর্ত!'
+          ],
+          sleepy: [
+            'Zzz… ছোট ছোট তারা গুনছি…',
+            'হাই উঠছে… ডানাগুলো ভারী লাগছে…',
+            'দুই সেকেন্ড চোখ বুজছি… zzz…',
+            'রাতের স্ন্যাকস আর #১ ট্রফির স্বপ্ন দেখছি…',
+            'কেউ কম্বো মারলে ডেকে দিও… zzz…',
+            'কী আরাম… প্যাস্টেল মেঘে ভাসছি…',
+            'ঘুমন্ত ফেয়ারি মোড অন… শুভরাত্রি~',
+            'হুম… তারার ঘুমপাড়ানি গান… zzz…',
+            'আস্তে ট্যাপ করলে হয়তো জেগে যাবো…',
+            'Zzz… বটগুলোকে ভালো হতে বলো…'
+          ],
+          wakeup: [
+            'ওহ! আমি জেগে আছি, জেগে আছি! ✨',
+            'রাউন্ড শুরু হয়ে গেল নাকি?! আমি রেডি!',
+            'হাই~ হ্যালো আবার! কোনো মজা মিস করলাম?',
+            'চোখ পিটপিট… লুমা আবার অনলাইনে! 💖',
+            'উপস, ঘুমিয়ে পড়েছিলাম! চলো জিতি!',
+            'ভাগ্যিস ঠিক সময়ে ডেকে দিলে!',
+            'ডানা ঝেড়ে নিলাম—এবার ফুল ফোকাস!',
+            'কে যেন "রিম্যাচ" বলল? কান খাড়া হয়ে গেল!',
+            'তারার দেশ থেকে ফিরলাম! স্কোর কত?',
+            'ঘুমাচ্ছিলাম না, আমি… স্ট্র্যাটেজি ভাবছিলাম! 😤'
+          ],
+          ask_tip: [
+            'লুমা টিপস: টাইমারের প্রথম ৬০% সময়ে উত্তর দিলে ২x–৪x স্পিড কম্বো পাবে! 🔥',
+            'লুমা টিপস: মেজরিটি ভোটে স্কোয়াড যা ভাবছে সেটা ধরার চেষ্টা করো!',
+            'লুমা টিপস: ট্রুথ/ডেয়ার স্কিপ একদম কঠিন প্রশ্নের জন্য জমিয়ে রাখো!',
+            'লুমা টিপস: চ্যাটে কারো নামে ট্যাপ করলেই মিউট, ব্লক বা রিপোর্ট অপশন পাবে।',
+            'লুমা টিপস: ওপরে লুমা কন্ট্রোল থেকে যেকোনো সময় আউটফিট বদলাও! ✨',
+            'লুমা টিপস: লবির থিম ফিল্টার দিয়ে গেমিং, জিকে বা রোস্ট প্যাক বেছে নাও!',
+            'লুমা টিপস: লাক বাড়াতে আমাকে ডাবল-ট্যাপ করে স্পার্কল নাও! 💖',
+            'লুমা টিপস: ডেয়ার শেষ করলে +১৫০ পয়েন্ট—পিছিয়ে থাকলে সেরা সুযোগ!',
+            'লুমা টিপস: আমাকে ড্র্যাগ করে সরিয়ে রাখতে পারো বা রিসেট স্পট দাও।',
+            'লুমা টিপস: নিজেদের মজার প্রশ্ন যোগ করতে কাস্টম প্যাক খোলো!'
+          ],
+          win: [
+            'চ্যাম্পিয়ন!! ক্রাউনটা আমাদেরই হলো! 🏆',
+            'তারার মতো ঝলমলে জয়! গর্ব হচ্ছে! ✨',
+            'এক নম্বর!! আজ সারাদিন কনফেটি! 🎉',
+            'ভাইবরুম MVP-কে সবাই স্যালুট দাও! 💖',
+            'ফাটিয়ে জিতলাম! ডানা নাচছে আনন্দে!',
+            'সেরা ম্যাচ! শেয়ার কার্ড সেভ করে রাখো!',
+            'GG! অসাধারণ খেলেছো!',
+            'গোল্ডেন পোডিয়ামে রাজত্ব! 👑',
+            'লুমার লাকি চার্ম ১০০% কাজ করেছে! 🏆',
+            'টপে আছো! আবার রিম্যাচ হবে নাকি?'
+          ],
+          timeout: [
+            'সময় শেষ! পলক ফেললেই শেষ! ⏱️',
+            'ওফ, ঘড়িটা খুব দ্রুত চলে গেল!',
+            'উপস! পরের রাউন্ডে দ্রুত ট্যাপ করো!',
+            'লুমাও টের পায়নি কখন শূন্য হয়ে গেল!',
+            'চিন্তা নেই—পরেরটা ঠিক হবে!',
+            'পরের রাউন্ড: ইনস্ট্যান্ট রিফ্লেক্স মোড! ⚡',
+            'ইশ, অল্পের জন্য! আঙুল রেডি রেখো!',
+            'টাইমার হারালো… পরেরটায় প্রতিশোধ!',
+            'বেশি না ভেবে প্রথম ইন্সটিংক্ট ধরো!',
+            'এইবার ঘড়ি জিতলো, পরেরবার তুমি!'
+          ]
+        },
+        hi: {
+          greeting: [
+            'हायय! लूमा पार्टी मस्ती लेकर आ गई है~ ✨',
+            'ओहो, तुम फिर आ गए! आज जीतने का इरादा है?',
+            'लाइट्स ऑन, वाइब्स हाई! चलो खेलें! 💖',
+            'स्टारलाइट चेक: 100% स्पार्कल, 0% बोरिंग!',
+            'हे दोस्त! चाहो तो मुझे ड्रैग करके घुमाओ~',
+            'तुम्हारे लिए रूम की बेस्ट सीट रखी थी!',
+            'वाह! मेरा फ़ेवरेट प्लेयर आ गया! ✨',
+            'नए मैच की एनर्जी! सबसे पहले किसे हराएँ?',
+            'लूमा के पंख उड़ने के लिए तैयार हैं~',
+            '#1 आने तक आज रुकना मना है! 🏆'
+          ],
+          idle_chatter: [
+            'सुनो… मुझे लगता है ये राउंड तुम ही जीतोगे~',
+            'ये रूम आज थोड़ा ज़्यादा ही कोज़ी लग रहा है!',
+            'आज मेरा आउटफ़िट कमाल लग रहा है ना? ✨',
+            'मैं ऊपर से चैट पर नज़र रख रही हूँ 👀',
+            'सबसे फ़नी प्लेयर को चुपचाप चीयर कर रही हूँ!',
+            'ब्रेक चाहिए? डबल-टैप करो, स्पार्कल मिलेंगे!',
+            'सब अभी कौन-सा स्नैक खा रहे होंगे… मुझे भूख लगी!',
+            'मेरे पर ध्यान मत दो, बस उड़कर देख रही हूँ~',
+            'टिप: तेज़ टैप का मतलब बड़ा कॉम्बो बोनस!',
+            'ट्रुथ या डेयर में थोड़ी मस्ती हो तो ही मज़ा है!'
+          ],
+          tap_pout: [
+            'अरे! मेरी नाक पर टैप मत करो! 😤',
+            'हुंह! एक टैप? ये तो बदतमीज़ी है! 💢',
+            'ईप! बाल सेट करने में कितना टाइम लगा!',
+            'तंग करना बंद करो, वरना उड़ जाऊँगी~',
+            'बदमाश! अब डबल-टैप करके सॉरी बोलो!',
+            'मेरे पंखों से हाथ दूर रखो प्लीज़!',
+            'क्या मैं तुम्हें क्विज़ बज़र दिखती हूँ?',
+            'चलो एक बार ठीक है… अब और नहीं! 😠',
+            'हे! मेरा ड्रामाटिक होवर बिगाड़ रहे हो!',
+            'धीरे! मैं नाज़ुक स्टारलाइट से बनी हूँ!'
+          ],
+          double_tap_cheer: [
+            'ईईई! डबल-टैप स्पार्कल्स!! 💖✨',
+            'यायाया! कितना प्यारा लगा!',
+            'बेस्टीज़ फ़ॉरएवर! तुम सबसे बेस्ट हो!',
+            'स्पार्कल बर्स्ट एक्टिवेट! वूहू!!',
+            'हीही, तुम्हें मेरा मूड अच्छा करना आता है~',
+            '10/10 वाइब! वर्चुअल हग लो!',
+            'मेरे पंख दोगुना चमकने लगे! ✨',
+            'आज से तुम मेरे फ़ेवरेट इंसान हो!',
+            'डबल-टैप एनर्जी = जीत का लक!',
+            'अरे रुको… अब शर्म आ रही है! 💕'
+          ],
+          lift_panicked: [
+            'आआआह! इतना ऊपर मत ले जाओ!! 😱',
+            'अरे अरे! मेरे पंख चकरा रहे हैं!!',
+            'ईईप! नीचे उतारो, चक्कर आ रहा है!',
+            'आसमान में लॉन्च मत करो! बचाओ!!',
+            'अरे! मैं कागज़ का प्लेन नहीं हूँ!! 😱',
+            'वाआआ! मेरी ड्रेस तेज़ उड़ रही है!',
+            'धीरे! मेरा हैलो गिर जाएगा!!',
+            'ओह नो, टर्बुलेंस अलर्ट!',
+            'फ़ेयरी को मत हिलाओ! इमरजेंसी लैंडिंग!',
+            'पछता रही हूँ! बहुत तेज़ है!! 💦'
+          ],
+          drop_land: [
+            'उफ़! 10/10 सॉफ्ट बाउंस लैंडिंग~ 😵',
+            'ओफ़… मेरे बूट्स बच गए!',
+            'बॉइंग! ठीक है, ग्रैविटी जीत गई!',
+            'हाहा, लगभग सुपरहीरो पोज़ लग गया था!',
+            'सेफ़ लैंडिंग! बस थोड़ा चक्कर आ रहा है…',
+            'बूप! लूमा ज़मीन पर उतर आई है!',
+            'अगली बार पैराशूट देना प्लीज़! 😤',
+            'दर्द? मज़ाक कर रही हूँ, मैं तो रुई जैसी हूँ!',
+            'संभल के… संभल के… परफ़ेक्ट लैंडिंग! ✨',
+            'उफ़! सब कुछ पेस्टल रंगों में घूम रहा है!'
+          ],
+          quiz_correct: [
+            'बूम! बिग ब्रेन स्पार्कल मोमेंट! ✨',
+            'येससस! बिल्कुल सही और साफ़ जवाब!',
+            'छा गए!! तुम तो सच में प्रो हो!',
+            'ओहो क्या कमाल के रिफ़्लेक्स हैं! 💖',
+            'सही जवाब! लूमा की तरफ़ से दस स्टार!',
+            'थोड़े पॉइंट्स दूसरों के लिए भी छोड़ दो!',
+            'तेज़ भी और सही भी! कमाल! ⚡',
+            'डिंग डिंग डिंग! विक्ट्री डांस टाइम!',
+            'मेरा फ़ेवरेट जीनियस फिर छा गया!',
+            'बहुत आसान लग रहा है ना? लगे रहो! 🏆'
+          ],
+          quiz_streak: [
+            'वाह! {x}x स्पीड कॉम्बो!! कोई रोक नहीं सकता! 🔥',
+            '{x}x स्ट्रीक?! कोई इस लीजेंड को रोको!',
+            'बिजली जैसी रफ़्तार! {x}x कॉम्बो! ✨',
+            'आग लगा दी! {x}x बोनस लॉक!',
+            'लूमा भी स्पीड पकड़ नहीं पा रही! {x}x!!',
+            'असली क्लच एनर्जी! {x}x स्ट्रीक! ⚡',
+            'कोई रहम नहीं! {x}x फ़ास्ट कॉम्बो!',
+            'ग्लोइंग ऑरा अनलॉक: {x}x कॉम्बो!',
+            'स्क्वाड हैरान है! {x}x स्पीड स्ट्रीक!!',
+            'ऐसे ही टैप करते रहो, {x}x प्रो! 🔥'
+          ],
+          quiz_wrong: [
+            'ओह—बहुत क़रीब थे! टेंशन मत लो! 💧',
+            'हीही, थोड़ा घुमावदार सवाल था!',
+            'अरे अगला वाला पक्का तुम्हारा है!',
+            'हम मान लेंगे किसी ने ये टैप नहीं देखा! 😉',
+            'ओफ़! जीनियस भी कभी-कभी चूक जाते हैं!',
+            'प्लॉट ट्विस्ट! अगली बार दोगुना धमाका!',
+            'हिम्मत मत हारो, लूमा तुम्हारे साथ है!',
+            'गलत दरवाज़ा—अगली बार चमकता हुआ चुनना!',
+            'मुँह मत फुलाओ! अगला राउंड अपना है!',
+            'गलतियाँ ही मस्त कमबैक स्टोरी बनाती हैं!'
+          ],
+          truth_dare_pick: [
+            'ओहो मज़ेदार! अब पीछे मत हटना~ 👀',
+            'हिम्मत वाला फ़ैसला! देखते हैं क्या होगा!',
+            'ट्रुथ या डेयर टाइम! पॉपकॉर्न रेडी! 🍿',
+            'सच बोलो या पूरा मस्त डेयर करो!',
+            'हीही, जब थोड़ा ड्रामा होता है तो मज़ा आता है! 🔥',
+            'लॉक करो! पूरा रूम देख रहा है!',
+            'वाह क्या पिक है! यादगार बना दो!',
+            'जाओ, अभी स्क्वाड को चौंका दो!',
+            'छुपने की कोशिश मत करना!',
+            'ड्रामाटिक एनीमे स्पॉटलाइट ऑन! ✨'
+          ],
+          truth_dare_skip: [
+            'बू! डर गए क्या? मज़ाक था~ 🐔',
+            'स्किप?! कोई बड़ा राज़ छुपा रहे हो!',
+            'स्मार्ट चाल है, चलो मान लिया!',
+            'हुंह! स्पॉटलाइट से भाग रहे हो!',
+            'नया सवाल आ रहा है—अब बचना मुश्किल!',
+            'निंजा जैसा डॉज! स्किप सोच के यूज़ करना!',
+            'चिढ़ा रही हूँ… बहुत तेज़ स्किप किया! 😂',
+            'फ़्रेश कार्ड आ रहा है! शायद ज़्यादा मस्त हो!',
+            'हाहा, स्ट्रैटेजिक स्किप अनलॉक!',
+            'लूमा ने देख लिया~ शरमाओ मत!'
+          ],
+          chat_react: [
+            'हीही, ये चैट तो पूरा गोल्ड है! 😂',
+            'सिर्फ़ GG वाइब्स! बेस्ट लॉबी!',
+            'ओहो चैट में कमाल क्लच एनर्जी! 🔥',
+            'रोस्ट?! जल्दी फ़ायर एक्सटिंग्विशर लाओ!',
+            'रीमैच? हाँ, लूमा बिल्कुल तैयार है!',
+            'हाहा मैं ऊपर बैठे-बैठे हँस रही हूँ!',
+            'ऐसे ही हाइप बनाए रखो स्क्वाड! ✨',
+            'तुम्हारे मैसेज पढ़ने में मज़ा आता है~',
+            'तीखी चैट! पर मस्ती में रहना! 💖',
+            'पूरा रूम झूम उठा!! क्या मोमेंट है!'
+          ],
+          sleepy: [
+            'Zzz… छोटे-छोटे तारे गिन रही हूँ…',
+            'उबासी… पंख थोड़े भारी लग रहे हैं…',
+            'दो सेकंड आँख बंद कर रही हूँ… zzz…',
+            'मिडनाइट स्नैक्स और #1 ट्रॉफी का सपना…',
+            'कोई कॉम्बो मारे तो जगा देना… zzz…',
+            'कितना आराम है… पेस्टल बादल पर तैर रही हूँ…',
+            'स्लीपी फ़ेयरी मोड ऑन… गुड नाइट~',
+            'हम्म… तारों की लोरी जैसी वाइब… zzz…',
+            'धीरे टैप करोगे तो शायद जाग जाऊँ…',
+            'Zzz… बॉट्स से कहना अच्छे से खेलें…'
+          ],
+          wakeup: [
+            'वाह! मैं जाग गई, जाग गई! ✨',
+            'क्या राउंड शुरू हो गया?! मैं तैयार हूँ!',
+            'उबासी~ फिर हेलो! कोई ड्रामा मिस हुआ?',
+            'ब्लिंक ब्लिंक… लूमा वापस ऑनलाइन! 💖',
+            'अरे, आँख लग गई थी! चलो जीतते हैं!',
+            'अच्छा किया सही टाइम पर जगा दिया!',
+            'पंख फैला लिए—अब फुल फ़ोकस!',
+            'किसी ने "रीमैच" कहा क्या? कान खड़े हो गए!',
+            'तारों की दुनिया से वापस! स्कोर क्या है?',
+            'सो नहीं रही थी, मैं… स्ट्रैटेजी बना रही थी! 😤'
+          ],
+          ask_tip: [
+            'लूमा टिप: टाइमर के पहले 60% समय में जवाब देने से 2x–4x स्पीड कॉम्बो मिलता है! 🔥',
+            'लूमा टिप: मेजॉरिटी वोट में स्क्वाड की सोच पकड़ो, सिर्फ़ किताब की नहीं!',
+            'लूमा टिप: ट्रुथ/डेयर के स्किप सबसे वाइल्ड प्रॉम्प्ट के लिए बचाकर रखो!',
+            'लूमा टिप: चैट में किसी के नाम पर टैप करके म्यूट, ब्लॉक या रिपोर्ट करो।',
+            'लूमा टिप: ऊपर लूमा कंट्रोल्स से कभी भी मेरा आउटफ़िट बदलो! ✨',
+            'लूमा टिप: लॉबी के थीम फ़िल्टर से गेमिंग, GK या रोस्ट पैक चुनो!',
+            'लूमा टिप: गुड लक स्पार्कल्स के लिए मुझे डबल-टैप करो! 💖',
+            'लूमा टिप: डेयर पूरा करने पर +150 पॉइंट्स—पीछे हो तो बेस्ट मौका!',
+            'लूमा टिप: मुझे कहीं भी ड्रैग करो या Reset Spot दबाकर वापस लाओ।',
+            'लूमा टिप: अपने मज़ेदार सवाल जोड़ने के लिए Custom Packs खोलो!'
+          ],
+          win: [
+            'चैंपियन!! ताज हमारे नाम हुआ! 🏆',
+            'असली स्टारलाइट जीत! कमाल कर दिया! ✨',
+            'नंबर वन!! आज बस कन्फ़ेटी उड़ेगी! 🎉',
+            'वाइबरूम MVP को सलाम! 💖',
+            'कमाल जीत! ख़ुशी से पंख तेज़ उड़ रहे हैं!',
+            'बेस्ट मैच! शेयर कार्ड सेव करना मत भूलना!',
+            'GG! शानदार खेला!',
+            'गोल्डन पोडियम वाइब्स! झुककर सलाम लो! 👑',
+            'लूमा का लकी चार्म 100% चला! 🏆',
+            'टॉप पर हो! अब रीमैच में ताज बचाओगे?'
+          ],
+          timeout: [
+            'समय समाप्त! पलक झपकते निकल गया! ⏱️',
+            'ओफ़, घड़ी बहुत तेज़ भागी!',
+            'उफ़! अगले राउंड में थोड़ा तेज़ टैप करो!',
+            'लूमा को भी पता नहीं चला कब ज़ीरो हो गया!',
+            'कोई बात नहीं—अगला वाला पक्का सही होगा!',
+            'अगला राउंड: इंस्टेंट रिफ़्लेक्स मोड ऑन! ⚡',
+            'बस थोड़ा चूक गए! अँगूठा रेडी रखो!',
+            'टाइमर जीत गया… अगली बार बदला!',
+            'ज़्यादा सोचना नहीं, पहले इंस्टिंक्ट पर जाओ!',
+            'इस बार घड़ी जीती, अगली बार तुम!'
+          ]
+        }
+      };
+
+      /* =====================================================================
+         3. 110 BUILT-IN LOCALIZED STARTER ITEMS (en | bn | hi)
          ===================================================================== */
       function mkQuiz(id, tag, safe, enQ, enO, bnQ, bnO, hiQ, hiO, ans) {
-        return {
-          id, tag, safe,
-          en: { q: enQ, opts: enO, ans },
-          bn: { q: bnQ, opts: bnO, ans },
-          hi: { q: hiQ, opts: hiO, ans }
-        };
+        return { id, tag, safe, en: { q: enQ, opts: enO, ans }, bn: { q: bnQ, opts: bnO, ans }, hi: { q: hiQ, opts: hiO, ans } };
       }
       function mkTod(id, tag, safe, enQ, bnQ, hiQ) {
         return { id, tag, safe, en: { q: enQ }, bn: { q: bnQ }, hi: { q: hiQ } };
       }
 
       const DEFAULT_PACKS = {
-        version: 'starter-2.1',
+        version: 'starter-2.2',
         speed_quiz: [
           mkQuiz('sq01', 'gaming', true, 'What does "GG" mean in gaming?', ['Good Game','Great Gear','Gold Grind','Go Go'], 'গেমিংয়ে "GG" মানে কী?', ['গুড গেম','গ্রেট গিয়ার','গোল্ড গ্রাইন্ড','গো গো'], 'गेमिंग में "GG" का मतलब क्या है?', ['गुड गेम','ग्रेट गियर','गोल्ड ग्राइंड','गो गो'], 0),
           mkQuiz('sq02', 'gaming', true, 'Which anime features the Straw Hat Pirates?', ['Naruto','One Piece','Bleach','JJK'], 'কোন অ্যানিমেতে স্ট্র হ্যাট পাইরেটস আছে?', ['নারুতো','ওয়ান পিস','ব্লিচ','জেজেকে'], 'किस एनीमे में स्ट्रॉ हैट पाइरेट्स हैं?', ['नारुतो','वन पीस','ब्लीच','जेजेके'], 1),
@@ -1428,7 +2245,7 @@
       };
 
       /* =====================================================================
-         3. SOUND & WEBVIEW-SAFE HAPTICS
+         4. SOUND & WEBVIEW-SAFE HAPTICS
          ===================================================================== */
       const SoundFX = (() => {
         let ctx = null;
@@ -1466,7 +2283,7 @@
       })();
 
       /* =====================================================================
-         4. SAFETY GUARD, HELPERS, STREAK & XP
+         5. SAFETY GUARD, HELPERS, STREAK & XP
          ===================================================================== */
       const BAD_WORDS = ['fuck','shit','bitch','asshole','bastard','dick','slut','whore','madarchod','behenchod','chutiya','bhosdike','harami','kutta','sex','nude'];
       const $ = id => document.getElementById(id);
@@ -1505,7 +2322,7 @@
       }
 
       /* =====================================================================
-         5. DAILY packs.json LOADER + THEME FILTER + LOCALIZED RESOLVER
+         6. DAILY packs.json LOADER + THEME FILTER + LOCALIZED RESOLVER
          ===================================================================== */
       const PackManager = {
         basePacks: JSON.parse(JSON.stringify(DEFAULT_PACKS)),
@@ -1581,12 +2398,9 @@
 
         resolveLocalized(item, lang) {
           const loc = (item && item[lang] && item[lang].q) ? item[lang]
-                    : (item && item.en && item.en.q) ? item.en
-                    : item;
+                    : (item && item.en && item.en.q) ? item.en : item;
           return {
-            id: item.id,
-            tag: item.tag || 'friends',
-            safe: item.safe !== false,
+            id: item.id, tag: item.tag || 'friends', safe: item.safe !== false,
             q: String(loc.q || '').trim(),
             opts: Array.isArray(loc.opts) ? loc.opts : (Array.isArray(loc.options) ? loc.options : null),
             ans: Number(loc.ans ?? loc.answer ?? 0)
@@ -1597,7 +2411,6 @@
           let pool = this.getPool(cat, safeOnly, theme);
           let candidates = pool.filter(it => !excludeIds.has(it.id));
           if (!candidates.length) candidates = [...pool];
-
           let unseen = candidates.filter(it => !this.seenIds.has(it.id));
           if (unseen.length < Math.min(count, candidates.length)) {
             candidates.forEach(it => this.seenIds.delete(it.id));
@@ -1608,8 +2421,7 @@
           while (picked.length < count) {
             const src = unseen.length ? unseen : shuffle([...candidates]);
             for (let i = 0; i < src.length && picked.length < count; i++) {
-              picked.push(src[i]);
-              this.seenIds.add(src[i].id);
+              picked.push(src[i]); this.seenIds.add(src[i].id);
             }
             if (!candidates.length) break;
           }
@@ -1633,8 +2445,7 @@
           ['speed_quiz','majority_vote','clutch_2p','truth','dare'].forEach(c => {
             if (norm[c]?.length) { this.customPacks[c] = norm[c]; added += norm[c].length; }
           });
-          this.saveCustom();
-          return added;
+          this.saveCustom(); return added;
         },
         resetCustom() { this.customPacks = { speed_quiz:[], majority_vote:[], clutch_2p:[], truth:[], dare:[] }; this.saveCustom(); }
       };
@@ -1673,16 +2484,10 @@
       }
 
       /* =====================================================================
-         6. APP STATE & LOCAL MOCK / BOT SYNC ADAPTER
+         7. APP STATE & LOCAL MOCK / BOT SYNC ADAPTER
          ---------------------------------------------------------------------
          🔥 FIREBASE REALTIME DATABASE PLUG-IN GUIDE:
-         Mirror `SyncAdapter` calls to Firebase RTDB paths:
-           - rooms/{code}/status   -> 'lobby' | 'playing' | 'reveal' | 'results'
-           - rooms/{code}/settings -> { mode, theme, rounds, timerSec, safePg, lang }
-           - rooms/{code}/players  -> { [pid]: { id, name, color, score, isHost, isBot, idle } }
-           - rooms/{code}/round    -> { index, questionId, startTs, hostSkipUsed, picks: { [pid]: { optionIdx, timeMs } } }
-           - rooms/{code}/tod      -> { turnPlayerId, choice, promptId, skipsLeft }
-           - rooms/{code}/chat     -> push({ senderId, senderName, text, ts })
+         rooms/{code}/status | settings | players | round | tod | chat
          ===================================================================== */
       const AVATAR_COLORS = [
         'linear-gradient(135deg,#ff6ec7,#ff9ebb)','linear-gradient(135deg,#5ce1e6,#8ff7ff)',
@@ -1697,8 +2502,7 @@
         players: [], roundIndex: 0, questions: [], currentItem: null, currentQ: null,
         roundStartTs: 0, roundTimerId: null, botTimers: [], revealTimerId: null, picks: {},
         lastWinners: new Set(), lastFastPlayer: null, lastFastMs: Infinity, lastMyDelta: 0,
-        lastTodOutcome: null, lastTodPlayer: null,
-        hostSkipUsedThisRound: false,
+        lastTodOutcome: null, lastTodPlayer: null, hostSkipUsedThisRound: false,
         todSkipsLeft: 2, todTurnPlayer: null, todArmedChoice: null, todLockedChoice: null, todPromptItem: null,
         chat: [], pinnedSysText: 'Room ready • Safe text-only chat', lastChatTs: 0, chatCdTimer: null,
         mutedIds: new Set(), blockedIds: new Set(), modTarget: null, historyGuard: false
@@ -1720,8 +2524,7 @@
             if (!used.has(n)) {
               const bot = this.createPlayer(`bot_${i}_${Date.now()}`, n, true, false, State.players.length);
               if (State.players.length >= 3 && Math.random() < 0.25) bot.idle = true;
-              State.players.push(bot);
-              used.add(n);
+              State.players.push(bot); used.add(n);
             }
           }
         },
@@ -1758,7 +2561,7 @@
       };
 
       /* =====================================================================
-         7. CONTENT-ONLY LANGUAGE SWITCHER (Never changes English UI labels)
+         8. CONTENT-ONLY LANGUAGE SWITCHER (UI always English)
          ===================================================================== */
       function setContentLanguage(lang, notify = false) {
         if (!LANG_ORDER.includes(lang)) lang = 'en';
@@ -1770,7 +2573,6 @@
           btn.classList.toggle('active', btn.dataset.lang === lang);
         });
 
-        // Instantly re-render ONLY active game content without resetting room, timer, picks, or score
         if (State.screen === 'game') {
           if (State.mode !== 'truth_dare' && State.currentItem) {
             renderActiveQuizPrompt();
@@ -1781,8 +2583,7 @@
           }
         }
 
-        // Update floating mascot bubble text in active content language
-        if (window.refreshMascotLanguage) window.refreshMascotLanguage();
+        if (window.Luma) window.Luma.refreshLanguage();
         if (notify) {
           showToast(lang === 'en'
             ? 'Content language: English'
@@ -1805,7 +2606,7 @@
       });
 
       /* =====================================================================
-         8. UI HELPERS, INVITE LINKS, NETWORK & BACK-BUTTON GUARD
+         9. UI HELPERS, INVITE LINKS, NETWORK & BACK-BUTTON GUARD
          ===================================================================== */
       const screens = { home: $('screen-home'), lobby: $('screen-lobby'), game: $('screen-game'), result: $('screen-result') };
       function showScreen(name) {
@@ -1815,8 +2616,7 @@
         updateStagePadding();
         $('headerRoomCode').textContent = State.roomCode;
         $('headerPlayerCount').textContent = `${Math.max(1, State.players.length)}/10`;
-        // Gently dock mascot into bottom-right safe corner on screen change
-        requestAnimationFrame(() => { if (window.dockMascotSafe) window.dockMascotSafe(true); });
+        requestAnimationFrame(() => window.Luma?.dockSafe(true));
       }
       function updateStagePadding() {
         const st = $('stage'), ch = $('chatStrip');
@@ -1854,13 +2654,11 @@
       $('copyInviteLinkBtn').addEventListener('click', () => { SoundFX.tap(); copySafe(getRoomUrl(), 'Invite link copied!'); });
       $('inviteLinkPreview').addEventListener('click', () => { SoundFX.tap(); copySafe(getRoomUrl(), 'Invite link copied!'); });
       $('waInviteBtn').addEventListener('click', () => {
-        SoundFX.tap();
-        const url = getRoomUrl();
+        SoundFX.tap(); const url = getRoomUrl();
         window.open(`https://wa.me/?text=${encodeURIComponent(`Join my VibeRoom! Code: ${State.roomCode}\n${url}`)}`, '_blank', 'noopener');
       });
       $('tgInviteBtn').addEventListener('click', () => {
-        SoundFX.tap();
-        const url = getRoomUrl();
+        SoundFX.tap(); const url = getRoomUrl();
         window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(`Join my VibeRoom! Code: ${State.roomCode}`)}`, '_blank', 'noopener');
       });
       $('shareLinkBtn').addEventListener('click', shareLink);
@@ -1883,11 +2681,11 @@
       function leaveRoom() {
         $('leaveConfirmModal').classList.remove('show');
         clearTimers(); State.roomCode = '----'; State.players = []; State.status = 'home'; State.historyGuard = false;
-        showScreen('home'); window.setMascotMood('hover', 'bye');
+        showScreen('home'); window.Luma?.react('hover', 'greeting');
       }
 
       /* =====================================================================
-         9. ROOM, LOBBY, THEME FILTER & INVITE LINK
+         10. ROOM, LOBBY, THEME FILTER & INVITE LINK
          ===================================================================== */
       function updateThemeMatchBadge() {
         const badge = $('themeMatchBadge'); if (!badge) return;
@@ -1906,12 +2704,12 @@
         setPinnedSys(`Room ${code} live • Safe text-only chat`);
         renderChat(); renderLobby(); showScreen('lobby'); pushGuard();
         SoundFX.start();
-        window.setMascotMood('cheer', 'room_ready', { code });
+        window.Luma?.react('cheer', 'greeting');
       }
       $('createRoomBtn').addEventListener('click', () => initRoom(SyncAdapter.generateCode(), 4));
       $('joinCodeBtn').addEventListener('click', () => {
         const code = $('joinCodeInput').value.replace(/\D/g, '').slice(0, 4);
-        if (code.length !== 4) { showToast('Enter a valid 4-digit code'); window.setMascotMood('pout'); return; }
+        if (code.length !== 4) { showToast('Enter a valid 4-digit code'); window.Luma?.react('pout', 'tap_pout'); return; }
         initRoom(code, 3 + Math.floor(Math.random() * 6));
         showToast(`Joined Room ${code}!`);
       });
@@ -1929,23 +2727,21 @@
         const card = e.target.closest('.mode-card'); if (!card) return;
         State.mode = card.dataset.mode;
         $('modeSelector').querySelectorAll('.mode-card').forEach(b => b.classList.toggle('selected', b === card));
-        updateThemeMatchBadge();
-        SoundFX.tap();
+        updateThemeMatchBadge(); SoundFX.tap();
       });
       $('themeSelector').addEventListener('click', e => {
         const chip = e.target.closest('.theme-chip'); if (!chip) return;
         State.theme = chip.dataset.theme;
         $('themeSelector').querySelectorAll('.theme-chip').forEach(b => b.classList.toggle('selected', b === chip));
-        updateThemeMatchBadge();
-        SoundFX.tap();
+        updateThemeMatchBadge(); SoundFX.tap();
         showToast(`Theme filter: ${THEME_LABELS[State.theme]}`);
       });
       $('safePgToggle').addEventListener('click', () => {
         State.safePg = !State.safePg;
         $('safePgToggle').classList.toggle('on', State.safePg);
         $('safePgToggle').setAttribute('aria-checked', String(State.safePg));
-        updateThemeMatchBadge();
-        SoundFX.tap(); showToast(State.safePg ? 'Safe / PG Mode ON' : 'Party / Bold Prompts ON');
+        updateThemeMatchBadge(); SoundFX.tap();
+        showToast(State.safePg ? 'Safe / PG Mode ON' : 'Party / Bold Prompts ON');
       });
       $('roundsSelector').addEventListener('click', e => {
         const b = e.target.closest('.select-pill'); if (!b) return;
@@ -1996,7 +2792,7 @@
       }
 
       /* =====================================================================
-         10. GAME LOOP (4 Modes + Live Fast Streak Combo + Host Skip 1/round)
+         11. GAME LOOP (4 Modes + Fast Streak Combo + Host Skip 1/round)
          ===================================================================== */
       function modeLabel(m) {
         if (m === 'speed_quiz') return '⚡ Speed Quiz';
@@ -2010,73 +2806,47 @@
         const p2 = names[1] || names[0] || 'Sam';
         return String(str).replace(/\{p1\}/g, p1).replace(/\{p2\}/g, p2);
       }
-      function comboMultiplier(fastStreak) {
-        if (fastStreak >= 4) return 4;
-        if (fastStreak === 3) return 3;
-        if (fastStreak === 2) return 2;
-        return 1;
-      }
-      function comboBonusPoints(fastStreak) {
-        if (fastStreak >= 4) return 90;
-        if (fastStreak === 3) return 60;
-        if (fastStreak === 2) return 35;
-        return 0;
-      }
+      function comboMultiplier(fs) { return fs >= 4 ? 4 : fs === 3 ? 3 : fs === 2 ? 2 : 1; }
+      function comboBonusPoints(fs) { return fs >= 4 ? 90 : fs === 3 ? 60 : fs === 2 ? 35 : 0; }
       function updateComboBadge(me) {
         const mult = comboMultiplier(me ? me.fastStreak : 0);
         const pill = $('comboPill');
         if (mult >= 2) {
-          pill.style.display = 'inline-flex';
-          $('comboText').textContent = `${mult}x`;
-          // Re-trigger pop animation cleanly
-          pill.style.animation = 'none';
-          void pill.offsetWidth;
-          pill.style.animation = '';
-        } else {
-          pill.style.display = 'none';
-        }
+          pill.style.display = 'inline-flex'; $('comboText').textContent = `${mult}x`;
+          pill.style.animation = 'none'; void pill.offsetWidth; pill.style.animation = '';
+        } else pill.style.display = 'none';
       }
       function updateHostSkipUI() {
         const show = State.mode === 'truth_dare' || State.mode === 'majority_vote';
         $('hostSkipRow').style.display = show ? 'flex' : 'none';
         const btn = $('hostSkipBtn');
         btn.disabled = State.hostSkipUsedThisRound;
-        btn.textContent = State.hostSkipUsedThisRound
-          ? '⏭ Host Skip Used (0/1)'
-          : '⏭ Skip / Next Prompt (1/1)';
+        btn.textContent = State.hostSkipUsedThisRound ? '⏭ Host Skip Used (0/1)' : '⏭ Skip / Next Prompt (1/1)';
       }
 
       $('startGameBtn').addEventListener('click', startMatch);
       $('rematchBtn').addEventListener('click', () => { startMatch(); sendUserChat('Rematch?'); });
       $('resultHomeBtn').addEventListener('click', leaveRoom);
 
-      // Quick Host Skip / Next (once per round in Majority Vote & Truth or Dare)
       $('hostSkipBtn').addEventListener('click', () => {
         if (State.status !== 'playing' || State.hostSkipUsedThisRound) return;
-        State.hostSkipUsedThisRound = true;
-        updateHostSkipUI();
-        SoundFX.tap();
-        setPinnedSys('Host skipped to a fresh prompt!');
-        showToast('Skipped to next prompt!');
-        window.setMascotMood('pout', 'skip');
+        State.hostSkipUsedThisRound = true; updateHostSkipUI(); SoundFX.tap();
+        setPinnedSys('Host skipped to a fresh prompt!'); showToast('Skipped to next prompt!');
+        window.Luma?.react('pout', 'truth_dare_skip');
 
         if (State.mode === 'majority_vote') {
           clearTimers();
           const ex = new Set(State.currentItem ? [State.currentItem.id] : []);
           State.currentItem = PackManager.draw('majority_vote', 1, State.safePg, State.theme, ex)[0];
           State.questions[State.roundIndex] = State.currentItem;
-          State.picks = {};
-          State.roundStartTs = performance.now();
-          renderActiveQuizPrompt();
-          runTimer(State.timerSec, finishQuizRound);
-          SyncAdapter.scheduleBotPicks();
+          State.picks = {}; State.roundStartTs = performance.now();
+          renderActiveQuizPrompt(); runTimer(State.timerSec, finishQuizRound); SyncAdapter.scheduleBotPicks();
         } else if (State.mode === 'truth_dare') {
           if (State.todLockedChoice) {
             const ex = new Set(State.todPromptItem ? [State.todPromptItem.id] : []);
             State.todPromptItem = PackManager.draw(State.todLockedChoice, 1, State.safePg, State.theme, ex)[0];
             refreshTodTexts();
           } else {
-            // If stuck before choice, nudge turn forward to next player
             clearBotTimers();
             const nextIdx = (State.players.findIndex(p => p.id === State.todTurnPlayer?.id) + 1) % State.players.length;
             State.todTurnPlayer = State.players[nextIdx];
@@ -2093,7 +2863,7 @@
           State.questions = PackManager.draw(State.mode, State.roundsTotal, State.safePg, State.theme);
         }
         SoundFX.start(); showScreen('game');
-        window.setMascotMood('cheer', 'hover');
+        window.Luma?.react('cheer', 'greeting');
         startRound();
       }
 
@@ -2105,17 +2875,14 @@
         $('modeActivePill').textContent = modeLabel(State.mode);
         const me = State.players.find(p => p.id === State.meId);
         $('liveScore').textContent = me ? me.score : 0;
-        updateComboBadge(me);
-        updateHostSkipUI();
+        updateComboBadge(me); updateHostSkipUI();
 
         if (State.mode === 'truth_dare') { startTodRound(false); return; }
         $('skipPill').style.display = 'none';
         $('quizRoundWrap').style.display = 'flex';
         $('todRoundWrap').style.display = 'none';
         State.currentItem = State.questions[State.roundIndex] || DEFAULT_PACKS.speed_quiz[0];
-        renderActiveQuizPrompt();
-        runTimer(State.timerSec, finishQuizRound);
-        SyncAdapter.scheduleBotPicks();
+        renderActiveQuizPrompt(); runTimer(State.timerSec, finishQuizRound); SyncAdapter.scheduleBotPicks();
       }
 
       function renderActiveQuizPrompt() {
@@ -2181,8 +2948,8 @@
           b.disabled = true;
           if (idx === i) {
             if (State.mode === 'majority_vote') { b.classList.add('picked'); SoundFX.tap(); }
-            else if (idx === State.currentQ.correctIdx) { b.classList.add('correct'); SoundFX.correct(); window.setMascotMood('cheer', 'correct'); }
-            else { b.classList.add('wrong'); btns[State.currentQ.correctIdx]?.classList.add('correct'); SoundFX.wrong(); window.setMascotMood('cry', 'wrong'); }
+            else if (idx === State.currentQ.correctIdx) { b.classList.add('correct'); SoundFX.correct(); window.Luma?.react('cheer', 'quiz_correct'); }
+            else { b.classList.add('wrong'); btns[State.currentQ.correctIdx]?.classList.add('correct'); SoundFX.wrong(); window.Luma?.react('cry', 'quiz_wrong'); }
           }
         });
         checkAllPicked();
@@ -2210,20 +2977,15 @@
           if (pk && winners.has(pk.optionIdx) && pk.timeMs < fastMs) { fastMs = pk.timeMs; fastP = p; }
         });
 
-        const tMs = State.timerSec * 1000;
-        const fastThresholdMs = tMs * 0.6; // Consecutive answers in faster 60% of timer earn combo streak!
+        const tMs = State.timerSec * 1000, fastThresholdMs = tMs * 0.6;
         let myDelta = 0, myComboBonus = 0;
 
         State.players.forEach(p => {
           const pk = State.picks[p.id];
           if (pk && winners.has(pk.optionIdx)) {
-            p.streak++;
-            p.correctCount++;
+            p.streak++; p.correctCount++;
             if (State.mode === 'majority_vote') p.roastHits++;
-
-            if (pk.timeMs <= fastThresholdMs) p.fastStreak++;
-            else p.fastStreak = 0;
-
+            if (pk.timeMs <= fastThresholdMs) p.fastStreak++; else p.fastStreak = 0;
             const speedBonus = Math.max(0, Math.round((tMs - pk.timeMs) / 300));
             const fastBonus = fastP && fastP.id === p.id ? 35 : 0;
             if (fastBonus) p.fastestCount++;
@@ -2231,10 +2993,7 @@
             const pts = 100 + speedBonus + fastBonus + comboBonus;
             p.score += pts;
             if (p.id === State.meId) { myDelta = pts; myComboBonus = comboBonus; }
-          } else {
-            p.streak = 0;
-            p.fastStreak = 0;
-          }
+          } else { p.streak = 0; p.fastStreak = 0; }
         });
 
         State.lastFastPlayer = fastP; State.lastFastMs = fastMs; State.lastMyDelta = myDelta;
@@ -2243,15 +3002,13 @@
         updateComboBadge(me);
 
         const myMult = comboMultiplier(me ? me.fastStreak : 0);
-        if (!State.picks[State.meId]) window.setMascotMood('sit', 'timeout');
-        else if (myMult >= 2) window.setMascotMood('cheer', 'combo', { x: myMult });
-        else if (State.mode === 'majority_vote') window.setMascotMood(myDelta > 0 ? 'cheer' : 'pout', myDelta > 0 ? 'correct' : 'wrong');
+        if (!State.picks[State.meId]) window.Luma?.react('sit', 'timeout');
+        else if (myMult >= 2) window.Luma?.react('cheer', 'quiz_streak', { x: myMult });
+        else if (State.mode === 'majority_vote') window.Luma?.react(myDelta > 0 ? 'cheer' : 'pout', myDelta > 0 ? 'quiz_correct' : 'quiz_wrong');
 
         $('revealComboLine').style.display = myMult >= 2 ? 'block' : 'none';
         if (myMult >= 2) $('revealComboLine').textContent = `🔥 ${myMult}x Fast Streak Combo! (+${myComboBonus} bonus pts)`;
-
-        renderQuizRevealContent();
-        openReveal(2900);
+        renderQuizRevealContent(); openReveal(2900);
       }
 
       function renderQuizRevealContent() {
@@ -2285,7 +3042,7 @@
         $('timerFill').style.width = '100%'; $('timerSecText').textContent = isMe ? '2-tap' : 'Bot';
         setPinnedSys(`${State.todTurnPlayer.name} is choosing Truth or Dare!`);
         if (!isMe) SyncAdapter.scheduleBotTod(State.todTurnPlayer);
-        else window.setMascotMood('hover', 'tod_truth');
+        else window.Luma?.react('hover', 'truth_dare_pick');
       }
       function refreshTodTexts() {
         const isMe = State.todTurnPlayer.id === State.meId;
@@ -2322,7 +3079,7 @@
         if (!fromBot) {
           $('todActionGrid').style.display = 'grid'; $('todPassBtn').style.display = 'inline-flex';
           $('todSkipBtn').disabled = State.todSkipsLeft <= 0; SoundFX.start();
-          window.setMascotMood(c === 'dare' ? 'cheer' : 'hover', c === 'dare' ? 'tod_dare' : 'tod_truth');
+          window.Luma?.react(c === 'dare' ? 'cheer' : 'hover', 'truth_dare_pick');
         }
       }
       $('todPickTruthBtn').addEventListener('click', () => { if (State.status !== 'playing' || State.todLockedChoice) return; State.todArmedChoice === 'truth' ? lockTod('truth', false) : armTod('truth', false); });
@@ -2336,17 +3093,15 @@
         const ex = new Set(State.todPromptItem ? [State.todPromptItem.id] : []);
         State.todPromptItem = PackManager.draw(State.todLockedChoice, 1, State.safePg, State.theme, ex)[0];
         refreshTodTexts(); SoundFX.tap(); showToast(`Skipped! ${State.todSkipsLeft} skip(s) left`);
-        window.setMascotMood('pout', 'skip');
+        window.Luma?.react('pout', 'truth_dare_skip');
       });
       function resolveTod(outcome, player) {
-        clearTimers(); State.status = 'reveal';
-        State.lastTodOutcome = outcome; State.lastTodPlayer = player;
-        if (outcome === 'done') { player.score += 150; player.correctCount++; player.roastHits++; SoundFX.correct(); spawnBurst('🔥'); window.setMascotMood('cheer', 'correct'); }
-        else { SoundFX.wrong(); window.setMascotMood('cry', 'wrong'); }
+        clearTimers(); State.status = 'reveal'; State.lastTodOutcome = outcome; State.lastTodPlayer = player;
+        if (outcome === 'done') { player.score += 150; player.correctCount++; player.roastHits++; SoundFX.correct(); spawnBurst('🔥'); window.Luma?.react('cheer', 'quiz_correct'); }
+        else { SoundFX.wrong(); window.Luma?.react('cry', 'quiz_wrong'); }
         const me = State.players.find(p => p.id === State.meId); $('liveScore').textContent = me ? me.score : 0;
         $('revealComboLine').style.display = 'none';
-        renderTodRevealContent();
-        openReveal(2500);
+        renderTodRevealContent(); openReveal(2500);
       }
       function renderTodRevealContent() {
         const outcome = State.lastTodOutcome, player = State.lastTodPlayer;
@@ -2354,8 +3109,7 @@
         $('revealDeltaBadge').textContent = outcome === 'done' ? '+150' : 'PASS';
         $('revealDeltaBadge').style.color = outcome === 'done' ? 'var(--mint)' : 'var(--danger)';
         $('revealFastestLine').textContent = outcome === 'done'
-          ? `🎭 ${player.name} completed ${typeTxt}!`
-          : `🙈 ${player.name} took the penalty!`;
+          ? `🎭 ${player.name} completed ${typeTxt}!` : `🙈 ${player.name} took the penalty!`;
         const qTxt = State.todPromptItem ? fmtNames(PackManager.resolveLocalized(State.todPromptItem, contentLang).q) : '';
         $('revealBreakdown').innerHTML = `<div class="reveal-row ${outcome==='done'?'winner':''}"><div style="font-size:12.5px;font-weight:700;">${escapeHtml(qTxt)}</div></div>`;
       }
@@ -2379,7 +3133,7 @@
       }
 
       /* =====================================================================
-         11. RESULTS, XP & ENGLISH SHARE CARD PNG
+         12. RESULTS, XP & ENGLISH SHARE CARD PNG
          ===================================================================== */
       function showResults() {
         clearTimers(); State.status = 'results';
@@ -2389,14 +3143,13 @@
         const gainedXp = 40 + (myRank === 1 ? 60 : myRank <= 3 ? 35 : 15) + Math.round((me?.score || 0) / 25);
         addXp(gainedXp);
         $('resultXpLine').textContent = `+${gainedXp} XP earned!`;
-        if (myRank === 1) { SoundFX.win(); window.setMascotMood('cheer', 'win'); }
-        else if (myRank <= 3) { SoundFX.correct(); window.setMascotMood('cheer', 'correct'); }
-        else window.setMascotMood('cry', 'wrong');
+        if (myRank === 1) { SoundFX.win(); window.Luma?.react('cheer', 'win'); }
+        else if (myRank <= 3) { SoundFX.correct(); window.Luma?.react('cheer', 'quiz_correct'); }
+        else window.Luma?.react('cry', 'quiz_wrong');
         renderResultsContent();
         const top1 = sorted[0];
         if (top1) setPinnedSys(`Match done! ${top1.name} took #1 (${top1.score} pts)`);
-        showScreen('result');
-        SyncAdapter.botChat('GG!');
+        showScreen('result'); SyncAdapter.botChat('GG!');
       }
 
       function renderResultsContent() {
@@ -2454,32 +3207,52 @@
       }
 
       /* =====================================================================
-         12. SAFE TEXT CHAT & MODERATION (Strictly English UI)
+         13. SAFE TEXT CHAT + 1-TAP ASK LUMA (TEXT TIP) + MODERATION
          ===================================================================== */
       function setPinnedSys(text) { State.pinnedSysText = text; $('chatPinnedText').textContent = text; }
       function updateChatToggleText() { $('chatToggleLabel').textContent = $('chatStrip').classList.contains('collapsed') ? 'Expand ▴' : 'Collapse ▾'; }
       $('chatHeader').addEventListener('click', () => {
         $('chatStrip').classList.toggle('collapsed');
-        updateChatToggleText();
-        updateStagePadding();
-        requestAnimationFrame(() => window.dockMascotSafe?.(true));
+        updateChatToggleText(); updateStagePadding();
+        requestAnimationFrame(() => window.Luma?.dockSafe(true));
       });
       function renderChatPresets() {
         const box = $('chatPresets'); box.innerHTML = '';
+        // 1-tap Ask Luma (Text Tip) chip
+        const tipBtn = document.createElement('button');
+        tipBtn.type = 'button';
+        tipBtn.className = 'preset-chip luma-tip-chip';
+        tipBtn.textContent = '✨ Ask Luma';
+        tipBtn.addEventListener('click', () => {
+          SoundFX.tap();
+          const line = window.Luma?.askTip();
+          if (line) {
+            pushChat('luma_ai', 'Luma', line);
+            showToast('Luma shared a tip!');
+          }
+        });
+        box.appendChild(tipBtn);
+
         CHAT_PRESETS.forEach(p => {
           const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'preset-chip'; btn.textContent = p;
           btn.addEventListener('click', () => sendUserChat(p)); box.appendChild(btn);
         });
       }
       $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendUserChat($('chatInput').value); });
-      $('chatInput').addEventListener('focus', () => setTimeout(() => window.repositionMascotSafe?.(), 180));
-      $('chatInput').addEventListener('blur', () => setTimeout(() => window.repositionMascotSafe?.(), 180));
+      $('chatInput').addEventListener('focus', () => setTimeout(() => window.Luma?.dodgeSafe(), 180));
+      $('chatInput').addEventListener('blur', () => setTimeout(() => window.Luma?.dodgeSafe(), 180));
       function sendUserChat(raw) {
         const wait = 2000 - (Date.now() - State.lastChatTs);
         if (wait > 0) { showToast(`Wait ${(wait / 1000).toFixed(1)}s before sending`); return; }
         const clean = sanitizeText(raw, 140); if (!clean) return;
         State.lastChatTs = Date.now(); $('chatInput').value = '';
         pushChat(State.meId, State.meName, clean); SoundFX.tap();
+
+        // Luma reacts playfully to key chat vibes
+        if (/(gg|haha|roast|rematch|clutch|nice)/i.test(clean)) {
+          window.Luma?.react('cheer', 'chat_react');
+        }
+
         const b = $('chatSendBtn'); b.disabled = true; b.textContent = '2s';
         clearTimeout(State.chatCdTimer);
         setTimeout(() => { if (b.disabled) b.textContent = '1s'; }, 1000);
@@ -2492,14 +3265,17 @@
       }
       function renderChat() {
         const box = $('chatMessages');
-        box.innerHTML = State.chat.filter(m => !State.mutedIds.has(m.senderId) && !State.blockedIds.has(m.senderId)).slice(-6).map(m =>
-          `<div class="chat-line"><span class="chat-sender ${m.senderId===State.meId?'me':''}" data-uid="${escapeHtml(m.senderId)}" data-uname="${escapeHtml(m.senderName)}">${escapeHtml(m.senderName)}:</span><span>${escapeHtml(m.text)}</span></div>`
-        ).join('');
+        box.innerHTML = State.chat.filter(m => !State.mutedIds.has(m.senderId) && !State.blockedIds.has(m.senderId)).slice(-6).map(m => {
+          const cls = m.senderId === State.meId ? 'me' : (m.senderId === 'luma_ai' ? 'luma' : '');
+          return `<div class="chat-line"><span class="chat-sender ${cls}" data-uid="${escapeHtml(m.senderId)}" data-uname="${escapeHtml(m.senderName)}">${escapeHtml(m.senderName)}:</span><span>${escapeHtml(m.text)}</span></div>`;
+        }).join('');
         box.scrollTop = box.scrollHeight;
       }
       $('chatMessages').addEventListener('click', e => {
-        const el = e.target.closest('.chat-sender'); if (!el || el.dataset.uid === State.meId) return;
-        State.modTarget = { uid: el.dataset.uid, uname: el.dataset.uname }; $('modTargetName').textContent = el.dataset.uname; $('modModal').classList.add('show');
+        const el = e.target.closest('.chat-sender');
+        if (!el || el.dataset.uid === State.meId || el.dataset.uid === 'luma_ai') return;
+        State.modTarget = { uid: el.dataset.uid, uname: el.dataset.uname };
+        $('modTargetName').textContent = el.dataset.uname; $('modModal').classList.add('show');
       });
       $('modMuteBtn').addEventListener('click', () => { if (State.modTarget) { State.mutedIds.add(State.modTarget.uid); renderChat(); } $('modModal').classList.remove('show'); });
       $('modBlockBtn').addEventListener('click', () => { if (State.modTarget) { State.blockedIds.add(State.modTarget.uid); renderChat(); } $('modModal').classList.remove('show'); });
@@ -2507,7 +3283,7 @@
       $('modCloseBtn').addEventListener('click', () => $('modModal').classList.remove('show'));
 
       /* =====================================================================
-         13. CUSTOM PACK EDITOR (CRUD + Theme Tag + JSON Import/Export)
+         14. CUSTOM PACK EDITOR
          ===================================================================== */
       let cpCat = 'speed_quiz', cpEditId = null;
       $('openCustomPacksBtn').addEventListener('click', () => { SoundFX.tap(); $('customPackModal').classList.add('show'); renderPackEditor(); });
@@ -2588,53 +3364,137 @@
       $('cpResetBtn').addEventListener('click', () => { PackManager.resetCustom(); clearCp(); renderPackEditor(); });
 
       /* =====================================================================
-         14. FLOATING ANIME FAIRY COMPANION (#mascot)
-         - Docked cleanly bottom-right above chat bar
-         - Auto-dodges hero title, 110+ badge, room code panel/buttons & keyboard
-         - Short reaction bubbles follow contentLang (en | bn | hi)
+         15. LUMA COMPANION ENGINE
+             - Talkative anti-repeat dialogue bank (10 lines x 17 cats x 3 langs)
+             - Wardrobe outfits (starlight | cyber | pastel | mage)
+             - External WebP sprite hook: ./assets/mascot/{outfit}_{mood}.webp
+               with silent auto-fallback to layered SVG poses
+             - Speech/TTS Mute toggle (Text-Only Mode)
+             - Chatter Frequency (quiet | normal | chatty)
+             - Full safe-bounds physics, lift/drop bounce, tap/double-tap, idle
          ===================================================================== */
-      const MASCOT_SPRITE_HOOKS = {
-        hover: null, glide: null, sit: null, cheer: null, pout: null, panicked: null, cry: null, sleep: null
-      };
-
-      const MascotCtrl = (() => {
+      const LumaEngine = (() => {
         const el = $('mascot'), bubble = $('mascotBubble'), img = $('mascotSpriteImg');
         const MOODS = ['hover','glide','sit','cheer','pout','panicked','cry','sleep'];
-        const MW = 78, MH = 86;
+        const MW = 82, MH = 92;
+
         let x = 0, y = 0, visible = true, userDragged = false;
-        let lastKey = 'hover', lastVars = {}, lastCustom = false;
-        let bubbleTid = null, moodTid = null, glideTid = null, idleTid = null, dir = -1, idleStep = 0;
+        let outfit = localStorage.getItem(KEYS.lumaOutfit);
+        if (!OUTFITS[outfit]) outfit = 'starlight';
+
+        let chatterFreq = localStorage.getItem(KEYS.lumaChatter);
+        if (!CHATTER_INTERVALS[chatterFreq]) chatterFreq = 'normal';
+
+        // Default text-only muted = true (safe for WebViews; user can toggle TTS ON)
+        let speechMuted = localStorage.getItem(KEYS.lumaSpeechMuted) !== '0';
+
+        // Anti-repeat history: { [lang_cat]: [last indices...] }
+        const recentIdx = {};
+        let lastCat = 'greeting', lastVars = {}, lastLineText = '';
+
+        // Sprite preload cache so missing WebPs never flash broken or spam requests
+        const spriteCache = new Map(); // key -> 'loading' | 'ok' | 'fail'
+
+        let bubbleTid = null, moodTid = null, glideTid = null, chatterTid = null, idleCycleTid = null;
+        let dir = -1, idleStep = 0;
         let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0, ly = 0, lt = 0, peakVy = 0, dist = 0;
         let lastTap = 0, tapTid = null;
+
+        function cancelSpeech() {
+          try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+        }
+
+        function maybeSpeak(text) {
+          if (speechMuted || !SoundFX.isEnabled() || !visible || !text) return;
+          if (!('speechSynthesis' in window)) return;
+          try {
+            window.speechSynthesis.cancel();
+            const clean = String(text).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+            if (!clean) return;
+            const ut = new SpeechSynthesisUtterance(clean);
+            ut.lang = contentLang === 'bn' ? 'bn-IN' : contentLang === 'hi' ? 'hi-IN' : 'en-US';
+            ut.pitch = 1.28;
+            ut.rate = 1.06;
+            ut.volume = 0.72;
+            window.speechSynthesis.speak(ut);
+          } catch (_) {}
+        }
+
+        function pickLine(category, vars = {}) {
+          const bank = LUMA_DIALOGUE[contentLang] || LUMA_DIALOGUE.en;
+          const list = bank[category] || LUMA_DIALOGUE.en[category] || bank.idle_chatter;
+          const histKey = `${contentLang}_${category}`;
+          const hist = recentIdx[histKey] || [];
+
+          const choices = [];
+          for (let i = 0; i < list.length; i++) {
+            if (!hist.includes(i)) choices.push(i);
+          }
+          const idx = choices.length
+            ? choices[Math.floor(Math.random() * choices.length)]
+            : Math.floor(Math.random() * list.length);
+
+          hist.push(idx);
+          const maxHist = Math.min(4, Math.max(1, list.length - 1));
+          while (hist.length > maxHist) hist.shift();
+          recentIdx[histKey] = hist;
+
+          let s = String(list[idx]);
+          Object.entries(vars).forEach(([k, v]) => { s = s.replace(new RegExp(`\\{${k}\\}`, 'g'), v); });
+          return s;
+        }
+
+        function tryLoadSprite(o, m) {
+          const key = `${o}_${m}`;
+          const src = `./assets/mascot/${key}.webp`;
+          const status = spriteCache.get(key);
+          if (status === 'ok') {
+            if (img.getAttribute('src') !== src) img.src = src;
+            el.classList.add('has-sprite');
+            return;
+          }
+          el.classList.remove('has-sprite');
+          if (status === 'fail' || status === 'loading') return;
+
+          spriteCache.set(key, 'loading');
+          const probe = new Image();
+          probe.onload = () => {
+            spriteCache.set(key, 'ok');
+            if (el.dataset.outfit === o && el.dataset.mood === m) {
+              img.src = src;
+              el.classList.add('has-sprite');
+            }
+          };
+          probe.onerror = () => { spriteCache.set(key, 'fail'); };
+          probe.src = src;
+        }
 
         function getBounds() {
           const vv = window.visualViewport;
           const vw = vv ? vv.width : window.innerWidth;
           const vh = vv ? vv.height : window.innerHeight;
           const ch = $('chatStrip');
-          let botRes = 18;
+          let botRes = 24;
           if (ch && ch.classList.contains('visible')) {
             const rect = ch.getBoundingClientRect();
-            botRes = Math.max(52, vh - rect.top) + 12;
+            botRes = Math.max(54, vh - rect.top) + 18;
           }
-          // Align nicely inside the app-shell right edge on wide desktop screens too
           const shell = document.querySelector('.app-shell');
           const rightEdge = shell ? Math.min(vw - 10, shell.getBoundingClientRect().right - 10) : vw - 10;
           const leftEdge = shell ? Math.max(8, shell.getBoundingClientRect().left + 8) : 8;
           return {
             minX: leftEdge,
             maxX: Math.max(leftEdge, rightEdge - MW),
-            minY: 72,
-            maxY: Math.max(84, vh - MH - botRes)
+            minY: 74,
+            maxY: Math.max(88, vh - MH - botRes)
           };
         }
 
         function getProtectedRects() {
-          const ids = ['heroTitle', 'homePackTag', 'lobbyCodePanel', 'copyCodeBtn', 'lobbyPackStatus', 'topHeader'];
+          const ids = ['heroTitle', 'homePackTag', 'lobbyCodePanel', 'copyCodeBtn', 'copyInviteLinkBtn', 'lobbyPackStatus', 'topHeader'];
           const rects = [];
           ids.forEach(id => {
-            const node = $(id);
-            if (!node) return;
+            const node = $(id); if (!node) return;
             const r = node.getBoundingClientRect();
             if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) {
               rects.push({ left: r.left - 8, right: r.right + 8, top: r.top - 8, bottom: r.bottom + 8 });
@@ -2644,8 +3504,7 @@
         }
 
         function overlapsAny(px, py) {
-          const rects = getProtectedRects();
-          return rects.some(r => px < r.right && px + MW > r.left && py < r.bottom && py + MH > r.top);
+          return getProtectedRects().some(r => px < r.right && px + MW > r.left && py < r.bottom && py + MH > r.top);
         }
 
         function applyPos(nx, ny, smooth = false) {
@@ -2654,18 +3513,16 @@
           y = Math.min(b.maxY, Math.max(b.minY, ny));
           el.classList.toggle('auto-moving', smooth);
           el.style.left = `${x}px`; el.style.top = `${y}px`;
-          bubble.classList.toggle('flip-right', x > (window.innerWidth * 0.48));
-          bubble.classList.toggle('flip-bottom', y < 140);
+          bubble.classList.toggle('flip-right', x > (window.innerWidth * 0.45));
+          bubble.classList.toggle('flip-bottom', y < 155);
         }
 
         function dockSafe(force = false) {
           const b = getBounds();
           if (force || !userDragged) {
-            // Default clean bottom-right corner above chat bar
             let tx = b.maxX, ty = b.maxY;
             if (overlapsAny(tx, ty)) {
-              // If bottom-right overlaps a protected panel, nudge to clear vertical spot
-              const tryUp = Math.max(b.minY, ty - 110);
+              const tryUp = Math.max(b.minY, ty - 115);
               if (!overlapsAny(tx, tryUp)) ty = tryUp;
               else tx = b.minX;
             }
@@ -2678,87 +3535,130 @@
         function dodgeSafe() {
           const b = getBounds();
           if (document.activeElement === $('chatInput') && y > b.maxY - 6) {
-            applyPos(b.maxX, Math.max(b.minY, b.maxY - 18), true);
+            applyPos(b.maxX, Math.max(b.minY, b.maxY - 22), true);
             return;
           }
-          if (y > b.maxY || y < b.minY || x > b.maxX || x < b.minX) {
-            applyPos(x, y, true);
-            return;
-          }
-          if (overlapsAny(x, y)) {
-            applyPos(b.maxX, b.maxY, true);
-          }
+          if (y > b.maxY || y < b.minY || x > b.maxX || x < b.minX) { applyPos(x, y, true); return; }
+          if (overlapsAny(x, y)) applyPos(b.maxX, b.maxY, true);
         }
 
-        function resolveLine(keyOrLine, vars = {}) {
-          const mDict = MASCOT_LINES[contentLang] || MASCOT_LINES.en;
-          if (!keyOrLine) {
-            const arr = mDict[el.dataset.mood] || mDict.hover;
-            return Array.isArray(arr) ? arr[Math.floor(Math.random() * arr.length)] : arr;
-          }
-          if (mDict[keyOrLine] !== undefined) {
-            const v = mDict[keyOrLine];
-            let s = Array.isArray(v) ? v[Math.floor(Math.random() * v.length)] : String(v);
-            Object.entries(vars).forEach(([k, val]) => { s = s.replace(new RegExp(`\\{${k}\\}`, 'g'), val); });
-            return s;
-          }
-          return String(keyOrLine);
-        }
-
-        function showBubble(txt, ms = 2400) {
+        function showBubble(txt, ms = 3200, speak = true) {
           if (!visible || !txt) return;
-          bubble.textContent = txt; bubble.classList.add('show');
-          clearTimeout(bubbleTid); bubbleTid = setTimeout(() => bubble.classList.remove('show'), ms);
-        }
-
-        function setSprite(m) {
-          if (MASCOT_SPRITE_HOOKS[m]) { img.src = MASCOT_SPRITE_HOOKS[m]; el.classList.add('has-sprite'); }
-          else el.classList.remove('has-sprite');
+          lastLineText = txt;
+          bubble.textContent = txt;
+          bubble.classList.add('show');
+          clearTimeout(bubbleTid);
+          bubbleTid = setTimeout(() => bubble.classList.remove('show'), ms);
+          if (speak) maybeSpeak(txt);
         }
 
         function stopGlide() { if (glideTid) { clearInterval(glideTid); glideTid = null; } }
 
-        function setMood(mood, keyOrLine, vars = {}) {
+        function setMood(mood, category = null, vars = {}, opts = {}) {
           const m = MOODS.includes(mood) ? mood : 'hover';
-          el.dataset.mood = m; setSprite(m); stopGlide(); clearTimeout(moodTid);
-          lastKey = keyOrLine || m; lastVars = vars; lastCustom = Boolean(keyOrLine && !MASCOT_LINES.en[keyOrLine]);
+          const wasSleeping = el.dataset.mood === 'sleep';
+          el.dataset.mood = m;
+          tryLoadSprite(outfit, m);
+          stopGlide();
+          clearTimeout(moodTid);
+
           if (m === 'glide') {
-            // Subtle bottom-edge patrol along the safe dock line only
             glideTid = setInterval(() => {
               if (dragging || !visible) return;
               const b = getBounds();
               const patrolMin = Math.max(b.minX, b.maxX - 96);
-              let nx = x + dir * 1.4;
+              let nx = x + dir * 1.45;
               if (nx >= b.maxX) dir = -1;
               if (nx <= patrolMin) dir = 1;
               if (!overlapsAny(nx, y)) applyPos(nx, y, false);
             }, 56);
           }
-          showBubble(resolveLine(keyOrLine, vars));
+
+          let catToUse = category;
+          if (!catToUse && wasSleeping && m !== 'sleep') catToUse = 'wakeup';
+          if (catToUse) {
+            lastCat = catToUse; lastVars = vars;
+            const line = pickLine(catToUse, vars);
+            showBubble(line, opts.ms || 3200, opts.speak !== false);
+          }
+
           if (['cheer','pout','panicked','cry'].includes(m)) {
-            moodTid = setTimeout(() => { if (!dragging) { el.dataset.mood = 'hover'; setSprite('hover'); } }, m === 'panicked' ? 1900 : 2600);
+            moodTid = setTimeout(() => {
+              if (!dragging) { el.dataset.mood = 'hover'; tryLoadSprite(outfit, 'hover'); }
+            }, m === 'panicked' ? 1900 : 2600);
           }
         }
 
-        function resetIdle() {
-          clearInterval(idleTid);
-          idleTid = setInterval(() => {
-            if (!visible || dragging) return;
-            if (['cheer','pout','panicked','cry'].includes(el.dataset.mood)) return;
-            if (idleStep === 0) { setMood('glide'); idleStep = 1; }
-            else if (idleStep === 1) { setMood('sit'); idleStep = 2; }
-            else if (idleStep === 2) { setMood('sleep'); idleStep = 3; }
-            else { setMood('hover'); idleStep = 0; }
-          }, 12500);
+        function scheduleNextChatter() {
+          clearTimeout(chatterTid);
+          const [minMs, maxMs] = CHATTER_INTERVALS[chatterFreq] || CHATTER_INTERVALS.normal;
+          const wait = minMs + Math.random() * (maxMs - minMs);
+          chatterTid = setTimeout(() => {
+            if (visible && !dragging && !['panicked','cry','pout','cheer'].includes(el.dataset.mood)) {
+              const cat = el.dataset.mood === 'sleep' ? 'sleepy' : 'idle_chatter';
+              lastCat = cat; lastVars = {};
+              showBubble(pickLine(cat), 3400, false);
+            }
+            scheduleNextChatter();
+          }, wait);
         }
 
+        function startIdleCycle() {
+          clearInterval(idleCycleTid);
+          idleCycleTid = setInterval(() => {
+            if (!visible || dragging) return;
+            if (['cheer','pout','panicked','cry'].includes(el.dataset.mood)) return;
+            if (idleStep === 0) { setMood('glide', null); idleStep = 1; }
+            else if (idleStep === 1) { setMood('sit', null); idleStep = 2; }
+            else if (idleStep === 2) { setMood('sleep', 'sleepy', {}, { speak: false }); idleStep = 3; }
+            else { setMood('hover', 'wakeup', {}, { speak: false }); idleStep = 0; }
+          }, 15000);
+        }
+
+        function setOutfit(next) {
+          if (!OUTFITS[next]) next = 'starlight';
+          outfit = next;
+          el.dataset.outfit = outfit;
+          localStorage.setItem(KEYS.lumaOutfit, outfit);
+          tryLoadSprite(outfit, el.dataset.mood || 'hover');
+          document.querySelectorAll('#outfitSelector .outfit-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.outfit === outfit);
+          });
+        }
+
+        function setChatter(freq) {
+          if (!CHATTER_INTERVALS[freq]) freq = 'normal';
+          chatterFreq = freq;
+          localStorage.setItem(KEYS.lumaChatter, freq);
+          document.querySelectorAll('#chatterSelector .chatter-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.chatter === freq);
+          });
+          scheduleNextChatter();
+        }
+
+        function setSpeechMuted(muted) {
+          speechMuted = Boolean(muted);
+          localStorage.setItem(KEYS.lumaSpeechMuted, speechMuted ? '1' : '0');
+          if (speechMuted) cancelSpeech();
+          const sw = $('lumaSpeechMuteToggle');
+          sw.classList.toggle('on', speechMuted);
+          sw.setAttribute('aria-checked', String(speechMuted));
+        }
+
+        function updateHideUI() {
+          $('lumaHideToggleBtn').textContent = visible ? '🙈 Hide Luma' : '✨ Show Luma';
+          $('lumaMenuBtn').classList.toggle('active', visible);
+          $('lumaMenuBtn').classList.toggle('muted-off', !visible);
+        }
+
+        // Pointer drag, lift panic, bounce land, single tap pout, double tap cheer
         el.addEventListener('pointerdown', e => {
           if (!visible) return;
           dragging = true; dist = 0; peakVy = 0;
           el.classList.add('dragging'); el.classList.remove('bounce-land','auto-moving');
           try { el.setPointerCapture(e.pointerId); } catch (_) {}
           sx = e.clientX; sy = e.clientY; ox = x; oy = y; ly = e.clientY; lt = performance.now();
-          stopGlide(); resetIdle();
+          stopGlide(); scheduleNextChatter();
         });
         el.addEventListener('pointermove', e => {
           if (!dragging) return;
@@ -2768,8 +3668,11 @@
           if (vy < peakVy) peakVy = vy; ly = e.clientY; lt = now;
           applyPos(ox + dx, oy + dy, false);
           if (vy < -1.05 && el.dataset.mood !== 'panicked') {
-            el.dataset.mood = 'panicked'; setSprite('panicked'); SoundFX.scared();
-            showBubble(resolveLine('panicked'), 1800);
+            el.dataset.mood = 'panicked';
+            tryLoadSprite(outfit, 'panicked');
+            SoundFX.scared();
+            lastCat = 'lift_panicked'; lastVars = {};
+            showBubble(pickLine('lift_panicked'), 2100);
           }
         });
         function onEnd(e) {
@@ -2778,38 +3681,123 @@
           if (e.pointerId !== undefined) try { el.releasePointerCapture(e.pointerId); } catch (_) {}
           if (dist < 8) {
             const now = Date.now();
-            if (now - lastTap < 290) { clearTimeout(tapTid); lastTap = 0; SoundFX.correct(); setMood('cheer'); }
-            else { lastTap = now; tapTid = setTimeout(() => { SoundFX.tap(); setMood('pout'); }, 260); }
+            if (now - lastTap < 290) {
+              clearTimeout(tapTid); lastTap = 0;
+              SoundFX.correct(); setMood('cheer', 'double_tap_cheer');
+            } else {
+              lastTap = now;
+              tapTid = setTimeout(() => {
+                SoundFX.tap();
+                if (el.dataset.mood === 'sleep') setMood('hover', 'wakeup');
+                else setMood('pout', 'tap_pout');
+              }, 260);
+            }
           } else {
             userDragged = true;
             if (overlapsAny(x, y)) dockSafe(true);
             if (peakVy < -0.95) {
-              setMood('panicked', 'landing');
-              el.classList.add('bounce-land'); setTimeout(() => el.classList.remove('bounce-land'), 600);
+              setMood('panicked', 'drop_land');
+              el.classList.add('bounce-land');
+              setTimeout(() => el.classList.remove('bounce-land'), 620);
+            } else if (el.dataset.mood === 'sleep') {
+              setMood('hover', 'wakeup');
             }
           }
         }
-        el.addEventListener('pointerup', onEnd); el.addEventListener('pointercancel', onEnd);
+        el.addEventListener('pointerup', onEnd);
+        el.addEventListener('pointercancel', onEnd);
         window.addEventListener('resize', () => dockSafe(!userDragged));
         window.visualViewport?.addEventListener('resize', () => dodgeSafe());
+
+        // Initialize visual state
+        setOutfit(outfit);
+        setChatter(chatterFreq);
+        setSpeechMuted(speechMuted);
+        updateHideUI();
         dockSafe(true);
-        resetIdle();
+        startIdleCycle();
 
         return {
-          setMood, dodgeSafe, dockSafe,
-          refreshLang() { if (!lastCustom && bubble.classList.contains('show')) showBubble(resolveLine(lastKey, lastVars)); },
-          toggle() { visible = !visible; el.classList.toggle('hidden', !visible); if (visible) { dockSafe(true); resetIdle(); } else stopGlide(); return visible; }
+          react: (mood, category, vars, opts) => setMood(mood, category, vars, opts),
+          dockSafe, dodgeSafe,
+          resetSpot() {
+            userDragged = false;
+            visible = true;
+            el.classList.remove('hidden');
+            updateHideUI();
+            dockSafe(true);
+            setMood('cheer', 'greeting');
+          },
+          toggleVisible() {
+            visible = !visible;
+            el.classList.toggle('hidden', !visible);
+            if (!visible) { stopGlide(); cancelSpeech(); bubble.classList.remove('show'); }
+            else { dockSafe(true); scheduleNextChatter(); setMood('hover', 'wakeup'); }
+            updateHideUI();
+            return visible;
+          },
+          setOutfit, setChatter, setSpeechMuted,
+          isSpeechMuted: () => speechMuted,
+          askTip() {
+            if (!visible) { visible = true; el.classList.remove('hidden'); updateHideUI(); dockSafe(true); }
+            const line = pickLine('ask_tip');
+            lastCat = 'ask_tip'; lastVars = {};
+            setMood('cheer', null);
+            showBubble(line, 4400, true);
+            return line;
+          },
+          refreshLanguage() {
+            if (bubble.classList.contains('show') && lastCat) {
+              showBubble(pickLine(lastCat, lastVars), 3200, false);
+            }
+          }
         };
       })();
 
-      window.setMascotMood = (mood, keyOrLine, vars) => MascotCtrl.setMood(mood, keyOrLine, vars);
-      window.repositionMascotSafe = () => MascotCtrl.dodgeSafe();
-      window.dockMascotSafe = force => MascotCtrl.dockSafe(force);
-      window.refreshMascotLanguage = () => MascotCtrl.refreshLang();
+      window.Luma = LumaEngine;
 
       /* =====================================================================
-         15. HEADER BUTTONS, TIMERS & STARTUP
+         16. LUMA CONTROLS POPOVER & HEADER BUTTONS
          ===================================================================== */
+      const lumaPop = $('lumaPopover');
+      $('lumaMenuBtn').addEventListener('click', e => {
+        e.stopPropagation(); SoundFX.tap();
+        lumaPop.classList.toggle('show');
+      });
+      $('closeLumaPopoverBtn').addEventListener('click', () => lumaPop.classList.remove('show'));
+      document.addEventListener('click', e => {
+        if (lumaPop.classList.contains('show') && !lumaPop.contains(e.target) && !e.target.closest('#lumaMenuBtn')) {
+          lumaPop.classList.remove('show');
+        }
+      });
+      $('outfitSelector').addEventListener('click', e => {
+        const b = e.target.closest('.outfit-btn'); if (!b) return;
+        SoundFX.tap();
+        LumaEngine.setOutfit(b.dataset.outfit);
+        LumaEngine.react('cheer', 'double_tap_cheer');
+        showToast(`Luma outfit: ${OUTFITS[b.dataset.outfit]}`);
+      });
+      $('chatterSelector').addEventListener('click', e => {
+        const b = e.target.closest('.chatter-btn'); if (!b) return;
+        SoundFX.tap();
+        LumaEngine.setChatter(b.dataset.chatter);
+        showToast(`Luma chatter: ${b.textContent}`);
+      });
+      $('lumaSpeechMuteToggle').addEventListener('click', () => {
+        const next = !LumaEngine.isSpeechMuted();
+        LumaEngine.setSpeechMuted(next);
+        SoundFX.tap();
+        showToast(next ? 'Text-Only Mode ON (Speech Muted)' : 'Luma Voice/TTS Enabled');
+      });
+      $('lumaHideToggleBtn').addEventListener('click', () => {
+        const vis = LumaEngine.toggleVisible(); SoundFX.tap();
+        showToast(vis ? 'Luma Shown' : 'Luma Hidden');
+      });
+      $('lumaResetPosBtn').addEventListener('click', () => {
+        LumaEngine.resetSpot(); SoundFX.tap();
+        showToast('Luma moved back to safe spot!');
+      });
+
       function updateSoundUI() {
         const on = SoundFX.isEnabled();
         $('soundToggleBtn').classList.toggle('active', on);
@@ -2817,11 +3805,9 @@
         $('soundOnIcon').style.display = on ? 'block' : 'none';
         $('soundOffIcon').style.display = on ? 'none' : 'block';
       }
-      $('soundToggleBtn').addEventListener('click', () => { const on = SoundFX.toggle(); updateSoundUI(); showToast(on ? 'Sound & Haptics ON' : 'Sound & Haptics OFF'); });
-      $('mascotToggleBtn').addEventListener('click', () => {
-        const vis = MascotCtrl.toggle();
-        $('mascotToggleBtn').classList.toggle('active', vis); $('mascotToggleBtn').classList.toggle('muted-off', !vis);
-        SoundFX.tap(); showToast(vis ? 'Companion Shown' : 'Companion Hidden');
+      $('soundToggleBtn').addEventListener('click', () => {
+        const on = SoundFX.toggle(); updateSoundUI();
+        showToast(on ? 'Sound & Haptics ON' : 'Sound & Haptics OFF');
       });
       function clearBotTimers() { State.botTimers.forEach(clearTimeout); State.botTimers = []; }
       function clearTimers() { if (State.roundTimerId) cancelAnimationFrame(State.roundTimerId); State.roundTimerId = null; clearTimeout(State.revealTimerId); clearBotTimers(); }
@@ -2840,8 +3826,8 @@
           const code = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '').slice(0, 4);
           if (code.length === 4) { $('joinCodeInput').value = code; showToast(`Invite loaded for Room ${code}! Tap Join.`); }
         } catch (_) {}
-        requestAnimationFrame(() => window.dockMascotSafe(true));
-        window.setMascotMood('hover');
+        requestAnimationFrame(() => LumaEngine.dockSafe(true));
+        LumaEngine.react('hover', 'greeting', {}, { speak: false });
       }
       boot();
     })();
